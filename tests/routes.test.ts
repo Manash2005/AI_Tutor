@@ -54,3 +54,14 @@ it("rate limiter blocks after the limit and stays bounded under many keys", () =
   // After the window expires, the sweep frees space again.
   expect(rateLimited("newcomer", 20, 60_000, 120_000)).toBe(false);
 });
+
+import { ipv6Prefix } from "@/lib/rateLimit";
+
+it("ipv6Prefix expands :: and normalises equivalent spellings to one /64", () => {
+  const a = ipv6Prefix("2001:db8::1");
+  expect(a).toBe("2001:db8:0:0");
+  expect(ipv6Prefix("2001:0db8:0000:0000:0000:0000:0000:0001")).toBe(a);
+  expect(ipv6Prefix("2001:db8:0:0:ffff::9")).toBe(a);
+  expect(ipv6Prefix("::ffff:203.0.113.7")).toBe("203.0.113.7");
+  expect(ipv6Prefix("::1")).toBe("0:0:0:0");
+});
