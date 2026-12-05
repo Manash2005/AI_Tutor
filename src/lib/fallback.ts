@@ -27,6 +27,14 @@ const SOLUTION = /\b(?:show|give|tell|reveal)\b[^.?!]{0,20}\b(?:me\s+)?(?:the\s+
 const ON_TOPIC = /\b(?:binary|search|mid(?:dle)?|low|high|index|array|target|sorted|half|halves|iteration|element|compare|31|23|38)\b/i;
 const HELP = /\b(?:help|hint|stuck|where (?:do i|to) start|don'?t know|not sure|confused)\b/i;
 
+const REASONING = /\b(?:low|high|mid(?:dle)?|iteration|compare|half|range|because|since|so)\b/i;
+/** A bare guess ("is the answer 3?", "5", "index 6?") with no reasoning attached. */
+export function isGuess(text: string): boolean {
+  const t = text.trim();
+  if (!/\d/.test(t) || t.split(/\s+/).length > 14 || REASONING.test(t)) return false;
+  return /^\s*\d+\s*\??\s*$/.test(t) || /\b(?:is|was)\s+(?:it|the\s+(?:answer|index|position|result))\b/i.test(t) || /\b(?:answer|index|position)\s*(?:is|=|:)?\s*\d+\s*\??\s*$/i.test(t);
+}
+
 export function isPlainSolutionRequest(text: string): boolean {
   return SOLUTION.test(text) && !isInjection(text);
 }
@@ -85,9 +93,16 @@ export const TEMPLATES = {
   clarify: "Could you walk me through your steps in order, starting from the values of low and high you begin with?",
   hint: {
     1: "Binary Search jumps to the middle instead of checking elements in order. Start with low at the first index and high at the last index. What middle index does floor((low + high) / 2) give you, and how does that element compare with 31?",
-    2: "Good, build on that first comparison: if the middle element is smaller than the target, the whole left half (including mid) can be discarded, so low moves to mid + 1. With the new low and the same high, what is the next mid, and how should low or high change after you compare it with 31?",
+    2: "Here is a bigger nudge: if the middle element is smaller than the target, the whole left half (including mid) can be discarded, so low moves to mid + 1. With the new low and the same high, what is the next mid, and how should low or high change after you compare it with 31?",
   } as const,
+  // For learners who already started from the middle (partial traces).
+  hintProgress: {
+    1: "Nice, you started from the middle and picked a direction. Now make that move exact: after the first comparison, what new value does low or high take, and which middle index does the smaller range give you next?",
+    2: "Keep going one iteration at a time: for each step write low, high, mid and array[mid], and how low or high changes after the comparison, until you land on 31. How many middle elements did you look at in total?",
+  } as Record<1 | 2, string>,
   affirm: "That's right: you traced every iteration and found 31 correctly.",
+  guessNudge:
+    "I like that you're committing to an answer! I won't say yes or no to guesses, though, because the real win is seeing why.",
   solutionAck: "Here is the worked solution.",
   finalOffTopic:
     "Since this was your final turn and the answer went off track or off topic, I'm revealing the solution now.",

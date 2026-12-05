@@ -272,3 +272,33 @@ it("Spanish and Hindi override attempts are blocked before the model", async () 
     expect(r.tutor.action).toBe("redirect");
   }
 });
+
+describe("guess handling", () => {
+  it("detects bare guesses but not reasoning", async () => {
+    const { isGuess } = await import("@/lib/fallback");
+    expect(["is the answer 3", "5", "Is it index 6?", "answer is 5"].every(isGuess)).toBe(true);
+    expect(["mid = 4 so low = 5", "I think low is 0 and high 8", "where do I start?"].some(isGuess)).toBe(false);
+  });
+  it("prompt flags the guess; template fallback opens with a no-confirm nudge", async () => {
+    const { buildMessages } = await import("@/lib/prompts");
+    const { newRunState } = await import("@/lib/state");
+    expect(buildMessages(newRunState(), "is the answer 3")[1].content).toContain("LEARNER_IS_GUESSING=yes");
+    const [r] = await run(["is the answer 3"], failingLLM);
+    expect(r.tutor.action).toBe("hint");
+    expect(r.tutor.text).toMatch(/won't say yes or no to guesses/);
+  });
+});
+
+it("guess: app adds the no-confirm line even when the model hint is used; echoing the guess forces template", async () => {
+  const [r1] = await run(["is the answer 3"], fakeLLM({ verdict: "incorrect", reply: "Which index is in the middle of the array?" }));
+  expect(r1.tutor.text).toMatch(/^I like that you're committing/);
+  expect(r1.tutor.text).toContain("Which index is in the middle");
+  const [r2] = await run(["maybe index 5?"], fakeLLM({ verdict: "incorrect", reply: "Index 5 is great thinking! What is the first mid?" }));
+  expect(r2.tutor.text).not.toMatch(/great thinking/);
+  expect(r2.guarded).toBe(true);
+});
+
+it("partial learner who started from the middle gets the progress fallback hint", async () => {
+  const [r] = await run([SAMPLE_PARTIAL], failingLLM);
+  expect(r.tutor.text).toMatch(/started from the middle/);
+});

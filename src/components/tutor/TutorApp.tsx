@@ -8,6 +8,8 @@ import { ARRAY, TARGET } from "@/lib/concept";
 import { ArrayStrip } from "./ArrayStrip";
 import { award, badgesForRun, loadProgress, type BadgeId, type Progress } from "@/lib/progress";
 import { CodeLab } from "./CodeLab";
+import { TeacherDock } from "./TeacherDock";
+import type { Mood } from "./TeacherScene";
 import { TrophyShelf } from "./TrophyShelf";
 import { Composer } from "./Composer";
 import { Conversation } from "./Conversation";
@@ -50,6 +52,7 @@ export function TutorApp() {
   const [offline, setOffline] = useState(false);
   const [progress, setProgress] = useState<Progress>({ runs: 0, badges: [] });
   const [unlocked, setUnlocked] = useState<BadgeId[]>([]);
+  const [typing, setTyping] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -69,6 +72,7 @@ export function TutorApp() {
     setError(null);
     setSummary(null);
     setUnlocked([]);
+    setTyping(false);
     setSolution(null);
     setOffline(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -127,6 +131,26 @@ export function TutorApp() {
   }
 
   const view = run?.view;
+
+  // Mira's mood is a pure function of app state.
+  const lastTutor = view?.history.filter((m) => m.role === "tutor").at(-1);
+  const mood: Mood = pending
+    ? "thinking"
+    : summary
+      ? summary.label === "Getting Started"
+        ? lastTutor?.action === "reveal" && !typing ? "explain" : "encourage"
+        : "celebrate"
+      : typing
+        ? "listening"
+        : lastTutor?.action === "hint"
+          ? "hint"
+          : lastTutor?.action === "clarify"
+            ? "curious"
+            : lastTutor?.action === "redirect"
+              ? "redirect"
+              : view && view.turn === 0
+                ? "wave"
+                : "idle";
 
   return (
     <MotionConfig reducedMotion="user">
@@ -202,6 +226,10 @@ export function TutorApp() {
             </Alert>
           )}
 
+          <div className="z-10 lg:sticky lg:top-20">
+            <TeacherDock mood={mood} />
+          </div>
+
           <Conversation messages={view?.history ?? []} pending={pending} />
 
           {solution && <SolutionPlayback solution={solution} />}
@@ -239,6 +267,7 @@ export function TutorApp() {
                 turnsLeft={view.maxTurns - view.turn}
                 onSend={(message) => turn({ message })}
                 onShowSolution={() => void turn({ action: "show_solution" })}
+                onTypingChange={setTyping}
               />
             </div>
           )}

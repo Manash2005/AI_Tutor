@@ -65,8 +65,8 @@ export function CodeLab({ onAllPassed }: { onAllPassed: () => void }) {
             <span className="size-2.5 rounded-full bg-green/80" />
             <span className="size-2.5 rounded-full bg-mint/40" />
           </div>
-          <span className="font-mono text-xs text-[#6e8883]">binarySearch.js</span>
-          <span className="font-mono text-xs text-[#6e8883] tabular-nums">
+          <span className="font-mono text-xs text-[#8aa39e]">binarySearch.js</span>
+          <span className="font-mono text-xs text-[#8aa39e] tabular-nums">
             {code.length}/{MAX_CODE_CHARS}
           </span>
         </div>

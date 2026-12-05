@@ -3,7 +3,7 @@
 import { TEMPLATES } from "./fallback";
 import type { Lang } from "./state";
 
-type Templates = Omit<typeof TEMPLATES, "hint"> & { hint: Record<1 | 2, string> };
+type Templates = Omit<typeof TEMPLATES, "hint" | "hintProgress"> & { hint: Record<1 | 2, string>; hintProgress: Record<1 | 2, string> };
 type Reasons = { demonstrated: string; developing: (hints: number) => string; requested: string; finalOffTopic: string; finalIncorrect: string };
 
 const HI: Templates = {
@@ -14,7 +14,12 @@ const HI: Templates = {
     1: "Binary Search हर element को क्रम से नहीं देखता, वह बीच से शुरू करता है। low को पहले index और high को आख़िरी index पर रखें। floor((low + high) / 2) से कौन-सा middle index मिलता है, और उस element की तुलना 31 से करने पर क्या होता है?",
     2: "पहली तुलना को आगे बढ़ाइए: अगर middle element target से छोटा है, तो mid सहित पूरा बायाँ हिस्सा हटाया जा सकता है, इसलिए low = mid + 1 हो जाता है। नए low और उसी high के साथ अगला mid क्या है, और 31 से तुलना के बाद low या high कैसे बदलेगा?",
   },
+  hintProgress: {
+    1: "बढ़िया, आपने बीच से शुरू किया और दिशा चुनी। अब इसे सटीक बनाइए: पहली तुलना के बाद low या high का नया मान क्या होगा, और छोटी range से अगला middle index कौन-सा मिलेगा?",
+    2: "एक-एक iteration करके आगे बढ़िए: हर कदम पर low, high, mid और array[mid] लिखिए, और तुलना के बाद low या high कैसे बदलता है, जब तक 31 न मिल जाए। आपने कुल कितने middle elements देखे?",
+  },
   affirm: "बिल्कुल सही: आपने हर iteration को trace किया और 31 को सही ढंग से ढूँढा।",
+  guessNudge: "अच्छा है कि आप जवाब देने की कोशिश कर रहे हैं! पर मैं अंदाज़ों को सही या गलत नहीं बताऊँगा, क्योंकि असली मज़ा यह समझने में है कि जवाब क्यों सही है।",
   solutionAck: "यह रहा पूरा हल।",
   finalOffTopic: "यह आपका आख़िरी turn था और जवाब विषय से भटक गया, इसलिए अब मैं हल दिखा रहा हूँ।",
   finalIncorrect: "यह पूरी तरह सही नहीं है, और यह आपका आख़िरी turn था, इसलिए यह रहा पूरा हल।",
@@ -30,7 +35,12 @@ const ES: Templates = {
     1: "Binary Search no revisa los elementos en orden: salta al centro. Pon low en el primer índice y high en el último. ¿Qué índice central da floor((low + high) / 2) y cómo se compara ese elemento con 31?",
     2: "Sigue desde la primera comparación: si el elemento central es menor que el objetivo, puedes descartar toda la mitad izquierda (incluido mid), así que low = mid + 1. Con el nuevo low y el mismo high, ¿cuál es el siguiente mid y cómo cambia low o high al compararlo con 31?",
   },
+  hintProgress: {
+    1: "Bien, empezaste por el centro y elegiste una dirección. Ahora hazlo exacto: tras la primera comparación, ¿qué nuevo valor toma low o high, y qué índice central da el rango más pequeño?",
+    2: "Sigue una iteración a la vez: en cada paso escribe low, high, mid y array[mid], y cómo cambia low o high tras la comparación, hasta llegar al 31. ¿Cuántos elementos centrales revisaste en total?",
+  },
   affirm: "Correcto: trazaste cada iteración y encontraste el 31.",
+  guessNudge: "¡Me gusta que te animes a responder! Pero no confirmo suposiciones: lo valioso es descubrir por qué.",
   solutionAck: "Aquí tienes la solución completa.",
   finalOffTopic: "Como este era tu último turno y la respuesta se salió del tema, te muestro la solución ahora.",
   finalIncorrect: "No es del todo correcto y este era tu último turno, así que aquí tienes la solución completa.",

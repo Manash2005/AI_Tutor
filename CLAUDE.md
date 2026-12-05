@@ -32,6 +32,9 @@ Status: **backend + UI built. Next: README, deploy to Vercel.**
 
 Game layer (client-only, does not touch the graded flow): hearts = turns left, bulbs = hints left (lock after clarification), stars mirror the label (3/2/1, not a score), confetti on 2–3 stars, 6 trophies from real outcomes stored in localStorage (no personal data). Keep the button text "Start new run" (brief wording).
 
+Mira (3D teacher, `TeacherScene.tsx`/`TeacherDock.tsx`): three.js primitives, mood derived from app state (wave, listening, thinking, hint, curious, redirect, celebrate, explain, encourage), aria-hidden, static under reduced motion, lazy-loaded.
+Guesses: `isGuess()` flags bare guesses; the app prepends a localized "won't confirm guesses" line and swaps any model reply that echoes the guessed number.
+
 Known limits: leak-guard regexes are English-centric (numeric patterns still apply in hi/es); misconception list and fallback next steps are English.
 
 ## 1. Non-negotiable rules (from the challenge brief)

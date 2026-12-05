@@ -2,7 +2,7 @@
 // → state machine decides → compose safe tutor text → new state + summary.
 
 import { REFERENCE } from "./concept";
-import { MISCONCEPTION_TEXT, NEXT_STEPS, classify, fallbackAssess, isInjection, isPlainSolutionRequest } from "./fallback";
+import { MISCONCEPTION_TEXT, NEXT_STEPS, classify, fallbackAssess, isGuess, isInjection, isPlainSolutionRequest } from "./fallback";
 import { grade, leaksAnswer } from "./grader";
 import { reasonsFor, templatesFor } from "./i18n";
 import { AllProvidersFailedError, callLLM } from "./llm/chain";
@@ -33,6 +33,9 @@ export function sanitize(raw: unknown): string {
   if (typeof raw !== "string") return "";
   return raw.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0, MAX_INPUT_CHARS);
 }
+
+// Numbers in a guess, minus ones every hint may mention (bounds and target).
+const guessedNumbers = (t: string) => (t.match(/\d+/g) ?? []).filter((n) => !["0", "8", "31"].includes(n));
 
 const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
@@ -104,7 +107,18 @@ export async function takeTurn(
       tutorText = pick(a.clarifying_question, 1, T.clarify);
       break;
     case "hint":
-      tutorText = llmAgrees ? pick(a.reply, d.hintLevel!, T.hint[d.hintLevel!]) : T.hint[d.hintLevel!];
+      {
+        const level = d.hintLevel!;
+        const guess = isGuess(text);
+        // Fallback hint matches where the learner is: already started from the middle, or not yet.
+        const template = g.score >= 1 && !g.linearScan ? T.hintProgress[level] : T.hint[level];
+        // A reply that repeats the guessed number risks confirming it: use the template instead.
+        const echoesGuess = guess && guessedNumbers(text).some((n) => new RegExp(`\\b${n}\\b`).test(a.reply));
+        const body = llmAgrees && !echoesGuess ? pick(a.reply, level, template) : template;
+        if (echoesGuess && usedLLM) guarded = true;
+        // The "I won't confirm guesses" line is added by the app, so it is always there.
+        tutorText = guess ? `${T.guessNudge} ${body}` : body;
+      }
       break;
     case "summary":
       tutorText = pick(a.reply, 0, T.affirm);

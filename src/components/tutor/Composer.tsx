@@ -15,12 +15,14 @@ export function Composer({
   turnsLeft,
   onSend,
   onShowSolution,
+  onTypingChange,
 }: {
   disabled: boolean;
   isFirstTurn: boolean;
   turnsLeft: number;
   onSend: (text: string) => Promise<boolean>;
   onShowSolution: () => void;
+  onTypingChange?: (typing: boolean) => void;
 }) {
   const [text, setText] = useState("");
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -28,7 +30,10 @@ export function Composer({
   async function submit(e?: FormEvent) {
     e?.preventDefault();
     if (disabled) return;
-    if (await onSend(text)) setText("");
+    if (await onSend(text)) {
+      setText("");
+      onTypingChange?.(false);
+    }
     ref.current?.focus();
   }
 
@@ -66,7 +71,10 @@ export function Composer({
         ref={ref}
         value={text}
         maxLength={MAX}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => {
+          setText(e.target.value);
+          onTypingChange?.(e.target.value.trim().length > 0);
+        }}
         onKeyDown={onKey}
         disabled={disabled}
         rows={2}
