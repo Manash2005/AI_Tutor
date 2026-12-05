@@ -4,28 +4,25 @@ const MAX_KEYS = 10_000;
 let lastSweep = 0;
 
 export function rateLimited(key: string, limit = 20, windowMs = 60_000, now = Date.now()): boolean {
-  if (hits.size > MAX_KEYS) {
-    // Sweep expired entries at most once per window, then hard-cap by evicting oldest (Map keeps insertion order).
-    if (now - lastSweep > windowMs) {
-      lastSweep = now;
-      for (const [k, h] of hits) if (h.reset < now) hits.delete(k);
-    }
-    for (const k of hits.keys()) {
-      if (hits.size <= MAX_KEYS) break;
-      hits.delete(k);
-    }
-  }
   const h = hits.get(key);
-  if (!h || h.reset < now) {
-    hits.set(key, { count: 1, reset: now + windowMs });
-    return false;
+  if (h && h.reset >= now) {
+    h.count++;
+    return h.count > limit;
   }
-  h.count++;
-  return h.count > limit;
+  if (hits.size >= MAX_KEYS && now - lastSweep > 1_000) {
+    lastSweep = now; // amortised: at most one sweep per second
+    for (const [k, e] of hits) if (e.reset < now) hits.delete(k);
+  }
+  // Table full of live entries: fail closed for new keys rather than evicting live ones.
+  if (!h && hits.size >= MAX_KEYS) return true;
+  hits.set(key, { count: 1, reset: now + windowMs });
+  return false;
 }
 
 // Vercel sets x-real-ip itself (client cannot spoof it); x-forwarded-for's right-most hop is the one the proxy added.
-export const clientKey = (req: Request) =>
-  req.headers.get("x-real-ip")?.trim() ||
-  req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() ||
-  "local";
+// IPv6 is keyed by /64 so one host cannot mint thousands of keys.
+export const clientKey = (req: Request) => {
+  const ip =
+    req.headers.get("x-real-ip")?.trim() || req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "local";
+  return ip.includes(":") ? ip.split(":").slice(0, 4).join(":") : ip;
+};

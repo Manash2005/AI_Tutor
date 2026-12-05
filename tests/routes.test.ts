@@ -48,6 +48,9 @@ it("rate limiter blocks after the limit and stays bounded under many keys", () =
   for (let i = 0; i < 20; i++) expect(rateLimited("ip-a", 20, 60_000, 0)).toBe(false);
   expect(rateLimited("ip-a", 20, 60_000, 0)).toBe(true);
   for (let i = 0; i < 12_000; i++) rateLimited(`spray-${i}`, 20, 60_000, 1);
-  // ip-a (oldest) was evicted by the hard cap, so the map did not grow unbounded.
-  expect(rateLimited("ip-a", 20, 60_000, 2)).toBe(false);
+  // Live entries are never evicted: ip-a stays blocked, and new keys fail closed while the table is full.
+  expect(rateLimited("ip-a", 20, 60_000, 2)).toBe(true);
+  expect(rateLimited("newcomer", 20, 60_000, 2)).toBe(true);
+  // After the window expires, the sweep frees space again.
+  expect(rateLimited("newcomer", 20, 60_000, 120_000)).toBe(false);
 });
