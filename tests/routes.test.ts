@@ -41,3 +41,13 @@ describe("API routes", () => {
     expect(text).not.toMatch(/API_KEY|Security rules|ZX-CANARY/);
   });
 });
+
+import { rateLimited } from "@/lib/rateLimit";
+
+it("rate limiter blocks after the limit and stays bounded under many keys", () => {
+  for (let i = 0; i < 20; i++) expect(rateLimited("ip-a", 20, 60_000, 0)).toBe(false);
+  expect(rateLimited("ip-a", 20, 60_000, 0)).toBe(true);
+  for (let i = 0; i < 12_000; i++) rateLimited(`spray-${i}`, 20, 60_000, 1);
+  // ip-a (oldest) was evicted by the hard cap, so the map did not grow unbounded.
+  expect(rateLimited("ip-a", 20, 60_000, 2)).toBe(false);
+});
