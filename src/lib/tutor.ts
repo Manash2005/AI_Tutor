@@ -11,7 +11,8 @@ import { CANARY, buildMessages } from "./prompts";
 import { MAX_TURNS, replyStyle, type Action, type RunState } from "./state";
 import { applyDecision, decide, labelFor, type Decision, type Label } from "./stateMachine";
 
-export const MAX_INPUT_CHARS = 2000;
+export { MAX_INPUT_CHARS } from "./limits";
+import { MAX_INPUT_CHARS } from "./limits";
 
 export type AssessFn = (state: RunState, text: string) => Promise<Assessment>;
 

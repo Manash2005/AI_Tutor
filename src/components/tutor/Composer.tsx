@@ -4,8 +4,9 @@ import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { MAX_INPUT_CHARS } from "@/lib/limits";
 
-const MAX = 2000;
+const MAX = MAX_INPUT_CHARS;
 // Starters must not contain any part of the answer (that would be an uncounted hint).
 const STARTERS = ["I'm not sure where to start.", "Here's my trace: "];
 

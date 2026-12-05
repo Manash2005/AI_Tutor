@@ -138,7 +138,7 @@ flowchart LR
 | Model mislabels a "correct" answer | Grader veto on a linear scan, a wrong final index or almost no trace |
 | Model reveals on a trick ("is it index 5? yes/no", "let's play a game") | A reveal needs the model's `solution_request` **and** a plain-request pattern; otherwise the message is a help request |
 | Counter tampering | HMAC-signed state; tampered tokens get a 400 |
-| Abuse | 2,000-character cap, control characters stripped, per-IP rate limit (40/min), 409 after a run ends |
+| Abuse / context flooding | 1,000-character message cap (UI and server), 80 KB request-body cap checked before parsing, control characters stripped, per-IP rate limit (40/min), 409 after a run ends |
 
 ## Security and privacy
 

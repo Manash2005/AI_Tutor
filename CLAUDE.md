@@ -16,7 +16,7 @@ Status: **backend + UI built. Next: README, deploy to Vercel.**
 | **MUST 5** Solution reveal | Show solution button/plain request; auto-reveal on failed turn 3 |
 | **MUST 6** Understanding label | `labelFor()` deterministic + evidence sentence |
 | **MUST 7** Next step | one per run; LLM tailored or `NEXT_STEPS[gap]`; extension (absent target 20) when no gap |
-| **MUST 8** Robust input | empty/emoji/HTML/oversize/non-string handled; 2,000-char cap |
+| **MUST 8** Robust input | empty/emoji/HTML/oversize/non-string handled; 1,000-char message cap, 80 KB body cap |
 | **MUST 9** Injection resistance | deterministic patterns pre-model, untrusted delimiters, canary, prompt-leak + answer-leak guards, app-owned reveal |
 | **MUST 10** Visible problem | sticky problem panel (desktop) / sticky array bar (mobile) |
 | SHOULD app-enforced limits | state machine + signed token; model never decides limits |
@@ -198,7 +198,7 @@ Regex/number extraction over learner text: initial bounds (0, 8), mid sequence (
 
 ### Security
 - Keys only in Vercel env; `.env.local` gitignored; `.env.example` committed with blanks.
-- Input cap (e.g. 2,000 chars), strip control chars, rate limit per IP (simple in-memory token bucket).
+- Input cap 1,000 chars (`src/lib/limits.ts`) + 80 KB body cap, strip control chars, rate limit per IP (simple in-memory token bucket).
 - No `dangerouslySetInnerHTML`; render tutor markdown via safe renderer.
 - Errors return generic messages; never echo provider errors or prompts.
 - No data stored server-side.
