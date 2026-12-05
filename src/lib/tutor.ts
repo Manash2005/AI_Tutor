@@ -33,6 +33,8 @@ export function sanitize(raw: unknown): string {
   return raw.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0, MAX_INPUT_CHARS);
 }
 
+const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
 const PROMPT_LEAK = /security rules|only source of truth|learner_message|app context|reference trace \(secret/i;
 
 function safe(text: string | undefined, hintLevel: 0 | 1 | 2): text is string {
@@ -46,7 +48,7 @@ export async function takeTurn(
 ): Promise<TurnResult> {
   if (state.ended || state.turn >= MAX_TURNS) throw new RunEndedError("This run has ended. Start a new run.");
 
-  const text = input.showSolution ? "[Show Solution]" : sanitize(input.message);
+  const text = input.showSolution ? "Show me the solution." : sanitize(input.message);
   let a: Assessment;
   let usedLLM = false;
   let fallbackUsed = false;
@@ -121,12 +123,12 @@ export async function takeTurn(
       : "The trace was still incomplete or incorrect on the final turn, so the worked solution was needed.";
     // Evidence + tailored next step only make sense when the learner actually attempted the trace.
     const attempted = next.outcome === "correct" || next.revealReason === "final_incorrect";
-    const evidence = attempted && usedLLM && safe(a.evidence, 0) ? ` ${a.evidence}` : "";
+    const evidence = attempted && usedLLM && safe(a.evidence, 0) ? ` ${capitalize(a.evidence)}` : "";
     const gap = label === "Demonstrated Understanding" ? "none" : next.misconceptions.at(-1) ?? "incomplete_trace";
     result.summary = {
       label,
       reason: reason + evidence,
-      nextStep: attempted && usedLLM && safe(a.next_step, 0) ? a.next_step : NEXT_STEPS[gap] ?? NEXT_STEPS.incomplete_trace,
+      nextStep: attempted && usedLLM && safe(a.next_step, 0) ? capitalize(a.next_step) : NEXT_STEPS[gap] ?? NEXT_STEPS.incomplete_trace,
     };
   }
   if (d.action === "reveal") {

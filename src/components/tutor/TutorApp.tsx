@@ -1,0 +1,190 @@
+"use client";
+
+import { MotionConfig } from "motion/react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { ARRAY, TARGET } from "@/lib/concept";
+import { ArrayStrip } from "./ArrayStrip";
+import { Composer } from "./Composer";
+import { Conversation } from "./Conversation";
+import { Mark } from "./Mark";
+import { ProblemPanel } from "./ProblemPanel";
+import { RunStatus } from "./RunStatus";
+import { SolutionPlayback } from "./SolutionPlayback";
+import { SummaryCard } from "./SummaryCard";
+import type { RunView, Solution, Summary, TurnResponse } from "./types";
+
+type RunData = { token: string; view: RunView };
+
+async function fetchRun(): Promise<RunData> {
+  const res = await fetch("/api/run", { method: "POST" });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = (await res.json()) as RunData;
+  return { token: data.token, view: data.view };
+}
+
+export function TutorApp() {
+  const [run, setRun] = useState<RunData | null>(null);
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [solution, setSolution] = useState<Solution | null>(null);
+  const [offline, setOffline] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const endRef = useRef<HTMLDivElement>(null);
+
+  const startRun = useCallback(() => {
+    fetchRun().then(
+      (data) => setRun(data),
+      () => setError("Couldn't start a run. Check your connection, then choose Start new run."),
+    );
+  }, []);
+
+  function newRun() {
+    setError(null);
+    setSummary(null);
+    setSolution(null);
+    setOffline(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    startRun();
+  }
+
+  useEffect(startRun, [startRun]);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [run?.view.history.length, pending, summary]);
+
+  async function turn(body: { message?: string; action?: "show_solution" }): Promise<boolean> {
+    if (!run || pending) return false;
+    setPending(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/tutor", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: run.token, ...body }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(
+          res.status === 409 || res.status === 400
+            ? `${data.error ?? "This run has ended."}`
+            : `${data.error ?? "The tutor didn't respond."} Your message wasn't counted.`,
+        );
+        return false;
+      }
+      const r = data as TurnResponse;
+      setRun({ token: r.token, view: r.view });
+      if (r.summary) setSummary(r.summary);
+      if (r.solution) setSolution(r.solution);
+      if (r.fallbackUsed) setOffline(true);
+      return true;
+    } catch {
+      setError("Couldn't reach the tutor. Your message wasn't counted, so try sending it again.");
+      return false;
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const view = run?.view;
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <header className="z-20 border-b border-border bg-mist/85 backdrop-blur-md lg:sticky lg:top-0">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-3">
+            <Mark className="size-9" />
+            <div>
+              <p className="font-heading text-xl leading-none font-semibold text-ink">Midpoint</p>
+              <p className="mt-1 hidden text-xs text-slate sm:block">A Binary Search tutor that asks before it tells</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-5">
+            {view && (
+              <RunStatus
+                turn={view.turn}
+                maxTurns={view.maxTurns}
+                hintsGiven={view.hintsGiven}
+                maxHints={view.maxHints}
+                ended={view.ended}
+              />
+            )}
+            <Button variant="ghost" size="lg" onClick={newRun} disabled={pending}>
+              New run
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      {/* Keeps the practice problem visible on small screens while the conversation scrolls. */}
+      <div className="sticky top-0 z-20 border-b border-border bg-mist/90 px-4 py-2 backdrop-blur-md lg:hidden">
+        <div className="mx-auto flex max-w-xl items-center gap-3">
+          <div className="flex-1">
+            <ArrayStrip values={ARRAY} size="sm" />
+          </div>
+          <span className="rounded-full bg-ink px-2.5 py-1 text-xs font-semibold text-white tabular-nums">
+            Target {TARGET}
+          </span>
+        </div>
+      </div>
+
+      <main className="mx-auto grid w-full max-w-6xl flex-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-8 lg:py-10">
+        <div className="lg:sticky lg:top-28 lg:self-start">
+          <ProblemPanel />
+        </div>
+
+        <div className="flex flex-col gap-4 lg:min-h-[70vh]">
+          <h1 className="sr-only">Binary Search tutoring session</h1>
+
+          {offline && (
+            <Alert className="border-amber/60 bg-amber/10">
+              <AlertTitle>Offline tutor mode</AlertTitle>
+              <AlertDescription>
+                The AI tutor is unavailable right now, so simpler rule-based guidance is answering. Your turns and hints
+                still count the same way.
+              </AlertDescription>
+            </Alert>
+          )}
+
+          <Conversation messages={view?.history ?? []} pending={pending} />
+
+          {solution && <SolutionPlayback solution={solution} />}
+          {summary && <SummaryCard summary={summary} onNewRun={newRun} />}
+
+          {error && (
+            <Alert variant="destructive" role="alert">
+              <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+                <span>{error}</span>
+                {(!run || view?.ended || error.includes("run")) && (
+                  <Button size="sm" variant="outline" onClick={newRun}>
+                    Start new run
+                  </Button>
+                )}
+              </AlertDescription>
+            </Alert>
+          )}
+
+          <div ref={endRef} />
+
+          {view && !view.ended && (
+            <div className="sticky bottom-4 mt-auto">
+              <Composer
+                disabled={pending}
+                isFirstTurn={view.turn === 0}
+                turnsLeft={view.maxTurns - view.turn}
+                onSend={(message) => turn({ message })}
+                onShowSolution={() => void turn({ action: "show_solution" })}
+              />
+            </div>
+          )}
+        </div>
+      </main>
+
+      <footer className="mx-auto w-full max-w-6xl px-4 pb-8 text-xs text-slate sm:px-6">
+        Nothing you type is stored. Answers are checked against the Binary Search concept card only.
+      </footer>
+    </MotionConfig>
+  );
+}

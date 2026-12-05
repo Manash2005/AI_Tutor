@@ -1,7 +1,7 @@
 # CLAUDE.md — AI Learning Companion ("Teach, Don't Tell")
 
 Hackathon build (PromptWars, 180-min window). Socratic AI tutor for ONE concept card: Binary Search.
-Status: **architecture CONFIRMED, scaffolded. UI not yet confirmed.**
+Status: **backend + UI built. Next: README, deploy to Vercel.**
 
 ---
 
@@ -214,7 +214,7 @@ tests/                       # vitest: stateMachine, grader, tutor flows, chain,
 | LLM says correct, grader disagrees | treated as partial |
 | 3 sample answers from card | correct / partial / incorrect |
 
-## 6. UI (DRAFT — pending confirmation)
+## 6. UI (BUILT — "Midpoint": shadcn (base-nova / Base UI) + motion + Tailwind 4)
 
 ### Design principles (adapted from the Mesa design system — principles only)
 Do **not** use Mesa's logo, name, or exact palette. Borrow the structure:
@@ -232,7 +232,7 @@ Do **not** use Mesa's logo, name, or exact palette. Borrow the structure:
 ### Palette (our own — same roles, different hues)
 | Role | Token | Hex |
 |---|---|---|
-| Light surface | `--paper` | `#F6F3EC` (warm paper) |
+| Light surface | `--mist` | `#EEF1F6` (cool mist; warm cream rejected as a generated-UI cliché) |
 | Primary dark / ink text | `--ink` | `#16213A` (deep ink navy) |
 | Alt dark surface | `--ink-2` | `#1E3354` |
 | Primary accent (CTA, focus, mid marker) | `--accent` | `#3E63DD` (indigo-blue, white text AA) |
@@ -243,6 +243,11 @@ Do **not** use Mesa's logo, name, or exact palette. Borrow the structure:
 | Border | — | `rgba(22,33,58,0.12)` |
 
 Label colours: Demonstrated Understanding → success · Developing → amber · Getting Started → accent.
+
+### Components (`src/components/tutor/`)
+TutorApp (state + API calls) · ProblemPanel · ArrayStrip (animated low/high bracket + mid marker; the signature element) · Conversation · Composer · RunStatus · SolutionPlayback (step-through trace) · SummaryCard · Mark (logo).
+- Never highlight the target's cell before reveal (that would give away index 5).
+- Mobile: header scrolls away; a sticky mini array + target bar stays visible.
 
 ### Layout
 - Two-pane desktop, stacked mobile. Left (sticky): problem card, array with index labels (low/mid/high markers in reveal), learning objective.
