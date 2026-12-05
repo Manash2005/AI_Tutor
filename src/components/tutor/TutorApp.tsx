@@ -6,7 +6,9 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ARRAY, TARGET } from "@/lib/concept";
 import { ArrayStrip } from "./ArrayStrip";
+import { award, badgesForRun, loadProgress, type BadgeId, type Progress } from "@/lib/progress";
 import { CodeLab } from "./CodeLab";
+import { TrophyShelf } from "./TrophyShelf";
 import { Composer } from "./Composer";
 import { Conversation } from "./Conversation";
 import { Mark } from "./Mark";
@@ -19,6 +21,11 @@ import type { RunView, Solution, Summary, TurnResponse } from "./types";
 type RunData = { token: string; view: RunView };
 
 type Lang = RunView["lang"];
+
+// Read localStorage after mount (not during render) to avoid hydration mismatches.
+function loadProgressInto(set: (p: Progress) => void) {
+  queueMicrotask(() => set(loadProgress()));
+}
 const LANG_OPTIONS: { value: Lang; label: string }[] = [
   { value: "en", label: "English" },
   { value: "hi", label: "हिन्दी" },
@@ -41,6 +48,8 @@ export function TutorApp() {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [solution, setSolution] = useState<Solution | null>(null);
   const [offline, setOffline] = useState(false);
+  const [progress, setProgress] = useState<Progress>({ runs: 0, badges: [] });
+  const [unlocked, setUnlocked] = useState<BadgeId[]>([]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -59,6 +68,7 @@ export function TutorApp() {
     setLang(l);
     setError(null);
     setSummary(null);
+    setUnlocked([]);
     setSolution(null);
     setOffline(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -67,6 +77,9 @@ export function TutorApp() {
   }
 
   useEffect(() => startRun("en"), [startRun]);
+  useEffect(() => {
+    loadProgressInto(setProgress);
+  }, []);
 
   useEffect(() => {
     // Scroll to the page end so the newest message sits above the sticky composer, not behind it.
@@ -95,7 +108,13 @@ export function TutorApp() {
       }
       const r = data as TurnResponse;
       setRun({ token: r.token, view: r.view });
-      if (r.summary) setSummary(r.summary);
+      if (r.summary) {
+        setSummary(r.summary);
+        // Game layer: local-only badges derived from the server's label. Never sent anywhere.
+        const res = award(badgesForRun(r.summary.label, r.view.lang), true);
+        setProgress(res.progress);
+        setUnlocked(res.unlocked);
+      }
       if (r.solution) setSolution(r.solution);
       if (r.fallbackUsed) setOffline(true);
       return true;
@@ -186,8 +205,17 @@ export function TutorApp() {
           <Conversation messages={view?.history ?? []} pending={pending} />
 
           {solution && <SolutionPlayback solution={solution} />}
-          {summary && <SummaryCard summary={summary} onNewRun={() => newRun()} />}
-          {view?.ended && <CodeLab />}
+          {summary && <SummaryCard summary={summary} unlocked={unlocked} onNewRun={() => newRun()} />}
+          {view?.ended && (
+            <CodeLab
+              onAllPassed={() => {
+                const res = award(["code_runner"], false);
+                setProgress(res.progress);
+                if (res.unlocked.length) setUnlocked((u) => [...u, ...res.unlocked]);
+              }}
+            />
+          )}
+          {view?.ended && <TrophyShelf earned={progress.badges} runs={progress.runs} />}
 
           {error && (
             <Alert variant="destructive" role="alert">

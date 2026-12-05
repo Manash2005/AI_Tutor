@@ -26,9 +26,11 @@ Status: **backend + UI built. Next: README, deploy to Vercel.**
 | SHOULD injection tests | `tests/tutor.test.ts` + `scripts/adversarial-eval.mjs` (13 injection styles) |
 | SHOULD automated tests | 84 Vitest tests: correct/partial/incorrect, hint progression, solution, off-topic, provider failure, sandbox harness |
 | SHOULD clear interface | see §6 |
-| STRETCH sandboxed code eval | `CodeLab` after a run: JS runs only in the browser — sandboxed iframe (opaque origin) + CSP `default-src 'none'` + Web Worker killed after 2s. Server never executes learner code. Verified: infinite loop stopped, `parent` unreachable, network blocked (probe request never reached server) |
+| STRETCH sandboxed code eval | `CodeLab` ("Bonus round") after a run, CodeMirror editor (line numbers, JS highlighting, brand theme): JS runs only in the browser — sandboxed iframe (opaque origin) + CSP `default-src 'none'` + Web Worker killed after 2s. Server never executes learner code. Verified: infinite loop stopped, `parent` unreachable, network blocked (probe request never reached server) |
 | STRETCH visual explanations | `ArrayStrip` + `SolutionPlayback` (animated low/high bracket, mid marker) |
 | STRETCH multilingual | per-run language (English / हिन्दी / Español), signed in state; model replies in that language, JSON stays English; app templates + summary reasons localized (`i18n.ts`); Spanish/Hindi override phrases blocked pre-model |
+
+Game layer (client-only, does not touch the graded flow): hearts = turns left, bulbs = hints left (lock after clarification), stars mirror the label (3/2/1, not a score), confetti on 2–3 stars, 6 trophies from real outcomes stored in localStorage (no personal data). Keep the button text "Start new run" (brief wording).
 
 Known limits: leak-guard regexes are English-centric (numeric patterns still apply in hi/es); misconception list and fallback next steps are English.
 
