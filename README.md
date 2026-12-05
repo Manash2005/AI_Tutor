@@ -2,7 +2,7 @@
 
 **Teach, don't tell.** Midpoint guides a learner through the Binary Search practice problem (find `31` in `[3, 8, 12, 17, 23, 31, 38, 42, 56]`) with questions and progressive hints, reveals the worked solution only when the rules allow it, and ends every run with an evidence-based understanding label and one next step.
 
-- **Live demo:** _added after deployment_
+- **Live demo:** https://ai-tutor-five-flax.vercel.app
 - **Repository:** https://github.com/Manash2005/AI_Tutor
 
 ## Project description (150 words)
@@ -166,7 +166,7 @@ npm run eval:live -- http://localhost:3000        # live adversarial suite again
 - tampered tokens, provider failure and key rotation, the retry-after wait;
 - languages and the code-harness cases.
 
-**Live suite:** 44 conversation scenarios across all six judging categories and 8 API security checks, run against the real models. **Last result: 52/52.**
+**Live suite:** 44 conversation scenarios across all six judging categories and 8 API security checks, run against the real models. **Last result: 52/52 locally and 52/52 against the production URL.**
 
 ## Accessibility and usability
 
