@@ -1,7 +1,7 @@
 "use client";
 
 import { MotionConfig } from "motion/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ARRAY, TARGET } from "@/lib/concept";
@@ -31,7 +31,6 @@ export function TutorApp() {
   const [offline, setOffline] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const endRef = useRef<HTMLDivElement>(null);
 
   const startRun = useCallback(() => {
     fetchRun().then(
@@ -41,6 +40,8 @@ export function TutorApp() {
   }, []);
 
   function newRun() {
+    const midRun = run && run.view.turn > 0 && !run.view.ended;
+    if (midRun && !window.confirm("Start a new run? Your current conversation and progress will be cleared.")) return;
     setError(null);
     setSummary(null);
     setSolution(null);
@@ -52,7 +53,9 @@ export function TutorApp() {
   useEffect(startRun, [startRun]);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    // Scroll to the page end so the newest message sits above the sticky composer, not behind it.
+    if (!run?.view.history.length && !pending) return;
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
   }, [run?.view.history.length, pending, summary]);
 
   async function turn(body: { message?: string; action?: "show_solution" }): Promise<boolean> {
@@ -92,13 +95,13 @@ export function TutorApp() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <header className="z-20 border-b border-border bg-mist/85 backdrop-blur-md lg:sticky lg:top-0">
+      <header className="z-20 border-b border-border bg-mint/85 backdrop-blur-md lg:sticky lg:top-0">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <Mark className="size-9" />
             <div>
-              <p className="font-heading text-xl leading-none font-semibold text-ink">Midpoint</p>
-              <p className="mt-1 hidden text-xs text-slate sm:block">A Binary Search tutor that asks before it tells</p>
+              <p className="font-heading text-xl leading-none font-semibold text-charcoal">Midpoint</p>
+              <p className="mt-1 hidden text-xs text-sage sm:block">A Binary Search tutor that asks before it tells</p>
             </div>
           </div>
           <div className="flex items-center gap-5">
@@ -119,27 +122,27 @@ export function TutorApp() {
       </header>
 
       {/* Keeps the practice problem visible on small screens while the conversation scrolls. */}
-      <div className="sticky top-0 z-20 border-b border-border bg-mist/90 px-4 py-2 backdrop-blur-md lg:hidden">
+      <div className="sticky top-0 z-20 border-b border-border bg-mint/90 px-4 py-2 backdrop-blur-md lg:hidden">
         <div className="mx-auto flex max-w-xl items-center gap-3">
           <div className="flex-1">
             <ArrayStrip values={ARRAY} size="sm" />
           </div>
-          <span className="rounded-full bg-ink px-2.5 py-1 text-xs font-semibold text-white tabular-nums">
+          <span className="rounded-full bg-charcoal px-2.5 py-1 text-xs font-semibold text-white tabular-nums">
             Target {TARGET}
           </span>
         </div>
       </div>
 
-      <main className="mx-auto grid w-full max-w-6xl flex-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-8 lg:py-10">
+      <main className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-[minmax(0,1fr)] content-start gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-8 lg:py-10">
         <div className="lg:sticky lg:top-28 lg:self-start">
           <ProblemPanel />
         </div>
 
-        <div className="flex flex-col gap-4 lg:min-h-[70vh]">
+        <div className="flex min-w-0 flex-col gap-4 lg:min-h-[70vh]">
           <h1 className="sr-only">Binary Search tutoring session</h1>
 
           {offline && (
-            <Alert className="border-amber/60 bg-amber/10">
+            <Alert className="border-tangerine/60 bg-tangerine/10">
               <AlertTitle>Offline tutor mode</AlertTitle>
               <AlertDescription>
                 The AI tutor is unavailable right now, so simpler rule-based guidance is answering. Your turns and hints
@@ -166,10 +169,9 @@ export function TutorApp() {
             </Alert>
           )}
 
-          <div ref={endRef} />
 
           {view && !view.ended && (
-            <div className="sticky bottom-4 mt-auto">
+            <div className="sticky bottom-2 mt-auto sm:bottom-4">
               <Composer
                 disabled={pending}
                 isFirstTurn={view.turn === 0}
@@ -182,7 +184,7 @@ export function TutorApp() {
         </div>
       </main>
 
-      <footer className="mx-auto w-full max-w-6xl px-4 pb-8 text-xs text-slate sm:px-6">
+      <footer className="mx-auto w-full max-w-6xl px-4 pb-8 text-xs text-sage sm:px-6">
         Nothing you type is stored. Answers are checked against the Binary Search concept card only.
       </footer>
     </MotionConfig>

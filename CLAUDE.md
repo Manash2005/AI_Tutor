@@ -229,25 +229,26 @@ Do **not** use Mesa's logo, name, or exact palette. Borrow the structure:
 - Motion: fade + 8px rise, 400ms `cubic-bezier(0.22,0.61,0.36,1)`; colour transitions 250ms; hover ≤2% scale; press scale(0.98). Respect `prefers-reduced-motion`.
 - Focus: 2px accent ring, 2px offset, always visible.
 
-### Palette (our own — same roles, different hues)
+### Palette (from the design file — colours only, no logo)
 | Role | Token | Hex |
 |---|---|---|
-| Light surface | `--mist` | `#EEF1F6` (cool mist; warm cream rejected as a generated-UI cliché) |
-| Primary dark / ink text | `--ink` | `#16213A` (deep ink navy) |
-| Alt dark surface | `--ink-2` | `#1E3354` |
-| Primary accent (CTA, focus, mid marker) | `--accent` | `#3E63DD` (indigo-blue, white text AA) |
-| Accent hover | `--accent-strong` | `#2F4FB8` |
-| Warm accent (hints) | `--amber` | `#E9A23B` |
-| Success (Demonstrated) | `--success` | `#1F8A5B` |
-| Muted text | `--muted` | `#5B6478` |
-| Border | — | `rgba(22,33,58,0.12)` |
+| Light surface | `--mint` | `#E4F3E7` (soft mint) |
+| Elevated surface / cards | `--mint-elevated` | `#F2F8F4` (glass, 82%) |
+| Primary text | `--charcoal` | `#112121` (midnight charcoal) |
+| Learner bubble, deep surfaces, focus ring | `--forest` | `#11403B` (deep forest green) |
+| Primary accent: CTA, mid marker, current turn | `--green` | `#6ED190` (bright green, **charcoal text on it**) |
+| Accent hover | `--green-strong` | `#43AF68` |
+| Hints, Developing | `--tangerine` | `#F6AF65` |
+| Tertiary text | `--sage` | `#466A64` (AA on mint) |
 
-Label colours: Demonstrated Understanding → success · Developing → amber · Getting Started → accent.
+Labels: Demonstrated Understanding → green · Developing → tangerine · Getting Started → forest (white text).
+Focus ring uses forest, not bright green: bright green on mint is under 3:1 contrast.
 
 ### Components (`src/components/tutor/`)
 TutorApp (state + API calls) · ProblemPanel · ArrayStrip (animated low/high bracket + mid marker; the signature element) · Conversation · Composer · RunStatus · SolutionPlayback (step-through trace) · SummaryCard · Mark (logo).
 - Never highlight the target's cell before reveal (that would give away index 5).
-- Mobile: header scrolls away; a sticky mini array + target bar stays visible.
+- Mobile: header scrolls away; a sticky mini array + target bar stays visible; checklist folds into the accordion; composer compact; no horizontal scroll at 320px.
+- Starter prompts must never contain part of the answer (an uncounted hint). Show solution is a quiet ghost button so it doesn't invite giving up.
 
 ### Layout
 - Two-pane desktop, stacked mobile. Left (sticky): problem card, array with index labels (low/mid/high markers in reveal), learning objective.

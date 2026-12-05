@@ -15,18 +15,18 @@ export function SolutionPlayback({ solution }: { solution: Solution }) {
   const last = step === solution.steps.length - 1;
 
   return (
-    <section aria-labelledby="solution-title" className="glass rounded-2xl p-5 sm:p-6">
-      <h2 id="solution-title" className="text-xl font-semibold text-ink">
+    <section aria-labelledby="solution-title" className="glass min-w-0 rounded-2xl p-4 sm:p-6">
+      <h2 id="solution-title" className="text-xl font-semibold text-charcoal">
         Worked solution
       </h2>
-      <p className="mt-1 text-sm text-slate">Step through each iteration to see how the search range shrinks.</p>
+      <p className="mt-1 text-sm text-sage">Step through each iteration to see how the search range shrinks.</p>
 
       <div className="mt-6 mb-6">
         <ArrayStrip values={ARRAY} window={{ low: s.low, high: s.high, mid: s.mid }} found={last} />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-ink" aria-live="polite">
+        <p className="text-sm text-charcoal" aria-live="polite">
           <span className="font-semibold">Iteration {s.iteration}.</span> low = {s.low}, high = {s.high}, mid ={" "}
           {s.mid}, array[{s.mid}] = {s.value}. {s.decision}.
         </p>
@@ -64,12 +64,12 @@ export function SolutionPlayback({ solution }: { solution: Solution }) {
               <TableCell>{r.high}</TableCell>
               <TableCell>{r.mid}</TableCell>
               <TableCell>{r.value}</TableCell>
-              <TableCell className="whitespace-normal">{r.decision}</TableCell>
+              <TableCell className="min-w-44 whitespace-normal">{r.decision}</TableCell>
             </TableRow>
           ))}
         </TableBody>
       </Table>
-      <p className="mt-4 text-sm text-ink">
+      <p className="mt-4 text-sm text-charcoal">
         31 is found at <strong>index {solution.index}</strong> after inspecting{" "}
         <strong>{solution.inspected} middle elements</strong>.
       </p>

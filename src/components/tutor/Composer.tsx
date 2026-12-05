@@ -6,7 +6,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 const MAX = 2000;
-const STARTERS = ["I'm not sure where to start.", "low = 0, high = 8. The first mid is "];
+// Starters must not contain any part of the answer (that would be an uncounted hint).
+const STARTERS = ["I'm not sure where to start.", "Here's my trace: "];
 
 export function Composer({
   disabled,
@@ -39,9 +40,9 @@ export function Composer({
   }
 
   return (
-    <form onSubmit={submit} className="glass rounded-2xl p-3">
+    <form onSubmit={submit} className="glass rounded-2xl p-2.5 sm:p-3">
       {isFirstTurn && !text && (
-        <div className="mb-2 flex flex-wrap gap-2">
+        <div className="-mx-1 mb-2 flex gap-2 overflow-x-auto px-1 pb-1">
           {STARTERS.map((s) => (
             <button
               key={s}
@@ -50,7 +51,7 @@ export function Composer({
                 setText(s);
                 ref.current?.focus();
               }}
-              className="rounded-full border border-border bg-white/70 px-3 py-1 text-xs text-ink transition-colors hover:bg-white"
+              className="shrink-0 rounded-full border border-border bg-white/70 px-3 py-1 text-xs text-charcoal transition-colors hover:bg-white"
             >
               {s.trim()}
             </button>
@@ -68,28 +69,30 @@ export function Composer({
         onChange={(e) => setText(e.target.value)}
         onKeyDown={onKey}
         disabled={disabled}
-        rows={3}
+        rows={2}
         placeholder="Explain your steps: low, high, each mid, how the range changes, where 31 is found…"
-        className="min-h-20 resize-none border-0 bg-transparent px-1 text-sm shadow-none focus-visible:ring-0"
+        className="min-h-14 resize-none sm:min-h-20 border-0 bg-transparent px-1 text-sm shadow-none focus-visible:ring-0"
       />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-slate">
-          {turnsLeft === 1 ? "Last turn. " : `${turnsLeft} turns left. `}
+        <p className="text-xs text-sage">
+          <span className={turnsLeft === 1 ? "font-semibold text-charcoal" : undefined}>
+            {turnsLeft === 1 ? "Last turn. " : `${turnsLeft} turns left. `}
+          </span>
           <span className="hidden sm:inline">Enter to send, Shift + Enter for a new line.</span>
           {text.length > MAX - 200 && <span className="ml-1 tabular-nums">{MAX - text.length} characters left</span>}
         </p>
-        <div className="flex gap-2">
+        <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
           <Tooltip>
             <TooltipTrigger
               render={
-                <Button type="button" variant="outline" size="lg" disabled={disabled} onClick={onShowSolution} />
+                <Button type="button" variant="ghost" size="lg" disabled={disabled} onClick={onShowSolution} className="text-sage" />
               }
             >
               Show solution
             </TooltipTrigger>
             <TooltipContent>Reveals the worked solution and ends this run. It uses up this turn.</TooltipContent>
           </Tooltip>
-          <Button type="submit" size="lg" disabled={disabled} className="px-4">
+          <Button type="submit" size="lg" disabled={disabled} className="px-5 font-semibold">
             Send
           </Button>
         </div>

@@ -6,9 +6,9 @@ import { cn } from "@/lib/utils";
 import type { Summary } from "./types";
 
 const TONE: Record<Summary["label"], { chip: string; bar: string }> = {
-  "Demonstrated Understanding": { chip: "bg-success text-white", bar: "bg-success" },
-  Developing: { chip: "bg-amber text-ink", bar: "bg-amber" },
-  "Getting Started": { chip: "bg-indigo text-white", bar: "bg-indigo" },
+  "Demonstrated Understanding": { chip: "bg-green text-charcoal", bar: "bg-green" },
+  Developing: { chip: "bg-tangerine text-charcoal", bar: "bg-tangerine" },
+  "Getting Started": { chip: "bg-forest text-white", bar: "bg-forest" },
 };
 
 export function SummaryCard({ summary, onNewRun }: { summary: Summary; onNewRun: () => void }) {
@@ -23,17 +23,17 @@ export function SummaryCard({ summary, onNewRun }: { summary: Summary; onNewRun:
     >
       <div className={cn("h-1.5", tone.bar)} aria-hidden="true" />
       <div className="p-5 sm:p-6">
-        <p className="text-sm font-medium text-slate">Your understanding</p>
+        <p className="text-sm font-medium text-sage">Your understanding</p>
         <h2 id="summary-title" className="mt-2">
           <span className={cn("inline-block rounded-full px-3 py-1 font-sans text-sm font-semibold", tone.chip)}>
             {summary.label}
           </span>
         </h2>
-        <p className="mt-3 max-w-[60ch] text-sm leading-relaxed text-ink">{summary.reason}</p>
+        <p className="mt-3 max-w-[60ch] text-sm leading-relaxed text-charcoal">{summary.reason}</p>
 
         <div className="mt-5 rounded-xl bg-white/70 p-4 ring-1 ring-inset ring-[var(--border)]">
-          <h3 className="text-base font-semibold text-ink">Your next step</h3>
-          <p className="mt-1 max-w-[60ch] text-sm leading-relaxed text-ink">{summary.nextStep}</p>
+          <h3 className="text-base font-semibold text-charcoal">Your next step</h3>
+          <p className="mt-1 max-w-[60ch] text-sm leading-relaxed text-charcoal">{summary.nextStep}</p>
         </div>
 
         <Button size="lg" className="mt-6 px-4" onClick={onNewRun} autoFocus>

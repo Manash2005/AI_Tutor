@@ -39,16 +39,16 @@ export function ArrayStrip({
               transition={{ duration: 0.4, ease: [0.22, 0.61, 0.36, 1], delay: entrance ? i * 0.04 : 0 }}
               className="flex flex-col items-center"
             >
-              <span className={cn("tabular-nums text-slate", size === "sm" ? "text-[10px]" : "text-xs mb-1")}>{i}</span>
+              <span className={cn("tabular-nums text-sage", size === "sm" ? "text-[10px]" : "text-xs mb-1")}>{i}</span>
               <span
                 className={cn(
                   "flex w-full items-center justify-center rounded-md font-semibold tabular-nums transition-colors duration-300",
                   size === "sm" ? "h-7 text-xs" : "h-11 text-sm sm:text-base",
                   isMid && found
-                    ? "bg-success text-white"
+                    ? "bg-forest text-white"
                     : isMid
-                      ? "bg-indigo text-white"
-                      : "bg-white text-ink ring-1 ring-inset ring-[var(--border)]",
+                      ? "bg-green text-charcoal"
+                      : "bg-white text-charcoal ring-1 ring-inset ring-[var(--border)]",
                 )}
               >
                 {v}
@@ -61,7 +61,7 @@ export function ArrayStrip({
       {window && (
         <motion.div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-3 h-2 rounded-b-md border-x-2 border-b-2 border-indigo"
+          className="pointer-events-none absolute -bottom-3 h-2 rounded-b-md border-x-2 border-b-2 border-forest"
           initial={false}
           animate={{ left: `${window.low * cellPct}%`, width: `${(window.high - window.low + 1) * cellPct}%` }}
           transition={{ duration: 0.5, ease: [0.22, 0.61, 0.36, 1] }}
