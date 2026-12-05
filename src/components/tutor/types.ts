@@ -6,6 +6,7 @@ export type ChatMessage = { role: "learner" | "tutor"; text: string; action?: Ac
 
 export type RunView = {
   runId: string;
+  lang: "en" | "hi" | "es";
   turn: number;
   maxTurns: number;
   hintsGiven: number;
@@ -19,6 +20,7 @@ export type Summary = {
   label: "Demonstrated Understanding" | "Developing" | "Getting Started";
   reason: string;
   nextStep: string;
+  observed: string[];
 };
 
 export type Solution = { steps: TraceStep[]; index: number; inspected: number };

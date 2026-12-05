@@ -1,9 +1,15 @@
 import { ARRAY, LEARNING_OBJECTIVE, TARGET } from "@/lib/concept";
-import { newRunState, publicView, signState } from "@/lib/state";
+import { isLang, newRunState, publicView, signState } from "@/lib/state";
 
-// Start New Run: a fresh, signed state with every counter reset.
-export async function POST() {
-  const state = newRunState();
+// Start New Run: a fresh, signed state with every counter reset. Optional body: { lang: "en" | "hi" | "es" }.
+export async function POST(req: Request) {
+  let lang: unknown;
+  try {
+    lang = (await req.json())?.lang;
+  } catch {
+    lang = undefined; // empty or non-JSON body → default language
+  }
+  const state = newRunState(isLang(lang) ? lang : "en");
   return Response.json({
     token: signState(state),
     view: publicView(state),

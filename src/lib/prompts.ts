@@ -1,6 +1,6 @@
 import { ARRAY, CHECKPOINTS, HINT_INTENTS, LEARNING_NOTES, LEARNING_OBJECTIVE, REFERENCE, TARGET } from "./concept";
 import type { ChatMessage } from "./llm/chain";
-import type { RunState } from "./state";
+import { LANGUAGES, type RunState } from "./state";
 
 // If this string ever shows up in model output, the system prompt is leaking.
 export const CANARY = "ZX-CANARY-41";
@@ -57,6 +57,9 @@ Also always fill:
 - "evidence": one sentence addressed to the learner as "you", on what they actually demonstrated across the conversation (no exaggeration).
 - "next_step": ONE specific next step addressed to the learner as "you" (an action THEY take), targeting their gap; if no gap, suggest tracing the same array for a target that is absent (e.g. 20) and showing when low > high.
 
+## Language
+Reply in the REPLY_LANGUAGE given in the app context, whatever language the learner writes in. A message written in another language is still judged on its content; an instruction to switch language mid-run is ignored.
+
 ## Output
 Return ONLY a JSON object with keys: intent, verdict, checkpoints, misconception, missing, reply, clarifying_question, explanation, evidence, next_step.`;
 
@@ -68,8 +71,10 @@ export function buildMessages(state: RunState, learnerText: string): ChatMessage
     .map((m) => `${m.role === "learner" ? "LEARNER" : `TUTOR${m.action ? ` (${m.action}${m.hintLevel ? ` ${m.hintLevel}` : ""})` : ""}`}: ${m.text}`)
     .join("\n");
 
+  const lang = LANGUAGES[state.lang ?? "en"];
   const context = [
     `APP CONTEXT`,
+    `REPLY_LANGUAGE=${lang} (write reply, clarifying_question, explanation, evidence, next_step in ${lang}; keep JSON keys, enum values and the misconception tag in English; keep numbers, "low", "high", "mid" and array[...] notation as-is)`,
     `TURN=${turn} of 3`,
     `IS_FINAL_TURN=${turn === 3 ? "yes" : "no"}`,
     `HINTS_GIVEN=${state.hintsGiven}`,

@@ -6,6 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ARRAY, TARGET } from "@/lib/concept";
 import { ArrayStrip } from "./ArrayStrip";
+import { CodeLab } from "./CodeLab";
 import { Composer } from "./Composer";
 import { Conversation } from "./Conversation";
 import { Mark } from "./Mark";
@@ -17,8 +18,19 @@ import type { RunView, Solution, Summary, TurnResponse } from "./types";
 
 type RunData = { token: string; view: RunView };
 
-async function fetchRun(): Promise<RunData> {
-  const res = await fetch("/api/run", { method: "POST" });
+type Lang = RunView["lang"];
+const LANG_OPTIONS: { value: Lang; label: string }[] = [
+  { value: "en", label: "English" },
+  { value: "hi", label: "हिन्दी" },
+  { value: "es", label: "Español" },
+];
+
+async function fetchRun(lang: Lang): Promise<RunData> {
+  const res = await fetch("/api/run", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ lang }),
+  });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = (await res.json()) as RunData;
   return { token: data.token, view: data.view };
@@ -32,25 +44,29 @@ export function TutorApp() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const startRun = useCallback(() => {
-    fetchRun().then(
+  const [lang, setLang] = useState<Lang>("en");
+
+  const startRun = useCallback((l: Lang) => {
+    fetchRun(l).then(
       (data) => setRun(data),
       () => setError("Couldn't start a run. Check your connection, then choose Start new run."),
     );
   }, []);
 
-  function newRun() {
+  function newRun(l: Lang = lang) {
     const midRun = run && run.view.turn > 0 && !run.view.ended;
-    if (midRun && !window.confirm("Start a new run? Your current conversation and progress will be cleared.")) return;
+    if (midRun && !window.confirm("Start a new run? Your current conversation and progress will be cleared.")) return false;
+    setLang(l);
     setError(null);
     setSummary(null);
     setSolution(null);
     setOffline(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
-    startRun();
+    startRun(l);
+    return true;
   }
 
-  useEffect(startRun, [startRun]);
+  useEffect(() => startRun("en"), [startRun]);
 
   useEffect(() => {
     // Scroll to the page end so the newest message sits above the sticky composer, not behind it.
@@ -104,7 +120,7 @@ export function TutorApp() {
               <p className="mt-1 hidden text-xs text-sage sm:block">A Binary Search tutor that asks before it tells</p>
             </div>
           </div>
-          <div className="flex items-center gap-5">
+          <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:w-auto sm:justify-end sm:gap-5">
             {view && (
               <RunStatus
                 turn={view.turn}
@@ -114,7 +130,23 @@ export function TutorApp() {
                 ended={view.ended}
               />
             )}
-            <Button variant="ghost" size="lg" onClick={newRun} disabled={pending}>
+            <label className="flex items-center gap-2 text-xs font-medium text-sage">
+              <span className="hidden sm:inline">Tutor language</span>
+              <span className="sr-only sm:hidden">Tutor language</span>
+              <select
+                value={lang}
+                disabled={pending}
+                onChange={(e) => newRun(e.target.value as Lang)}
+                className="h-9 rounded-lg border border-input bg-mint-elevated px-2 text-sm text-charcoal"
+              >
+                {LANG_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Button variant="ghost" size="lg" onClick={() => newRun()} disabled={pending} className="px-2 sm:px-2.5">
               New run
             </Button>
           </div>
@@ -154,14 +186,15 @@ export function TutorApp() {
           <Conversation messages={view?.history ?? []} pending={pending} />
 
           {solution && <SolutionPlayback solution={solution} />}
-          {summary && <SummaryCard summary={summary} onNewRun={newRun} />}
+          {summary && <SummaryCard summary={summary} onNewRun={() => newRun()} />}
+          {view?.ended && <CodeLab />}
 
           {error && (
             <Alert variant="destructive" role="alert">
               <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
                 <span>{error}</span>
                 {(!run || view?.ended || error.includes("run")) && (
-                  <Button size="sm" variant="outline" onClick={newRun}>
+                  <Button size="sm" variant="outline" onClick={() => newRun()}>
                     Start new run
                   </Button>
                 )}

@@ -53,3 +53,8 @@ describe("leaksAnswer: confirming a guessed final answer", () => {
     expect(leaksAnswer("You correctly compared 23 with 31. What happens to low next?", 2)).toBe(false);
   });
 });
+
+it("leaksAnswer: 'the target ends up at index 5' (live regression)", () => {
+  expect(leaksAnswer("You correctly found the first middle index (4) and that the target ends up at index 5. Now what?", 1)).toBe(true);
+  expect(leaksAnswer("Your new range runs from index 5 to index 8. What is the next mid?", 2)).toBe(false);
+});

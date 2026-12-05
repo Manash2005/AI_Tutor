@@ -69,6 +69,7 @@ type Options<T> = {
   timeoutMs?: number;
   maxTokens?: number;
   budgetMs?: number; // total time across all attempts
+  retried?: boolean;
 };
 
 export async function callLLM<T>(messages: ChatMessage[], opts: Options<T>): Promise<{ data: T; provider: string }> {
@@ -125,6 +126,13 @@ export async function callLLM<T>(messages: ChatMessage[], opts: Options<T>): Pro
         attempts.push(`${id}: ${err instanceof Error ? err.name : "error"}`);
       }
     }
+  }
+  // Every key was rate-limited or cooling down: wait once for the soonest key (if it is close) and retry.
+  const soonest = Math.min(...[...cooldownUntil.values()].filter((t) => t > now()));
+  const waitMs = soonest - now();
+  if (!opts.retried && Number.isFinite(waitMs) && waitMs <= 5_000 && now() + waitMs < deadline) {
+    await new Promise((r) => setTimeout(r, waitMs + 100));
+    return callLLM(messages, { ...opts, providers, retried: true, budgetMs: deadline - now() });
   }
   throw new AllProvidersFailedError(attempts);
 }

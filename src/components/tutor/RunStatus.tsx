@@ -7,9 +7,9 @@ export function RunStatus({ turn, maxTurns, hintsGiven, maxHints, ended }: {
 }) {
   const current = ended ? turn : Math.min(turn + 1, maxTurns);
   return (
-    <div className="flex items-center gap-5" aria-live="polite">
+    <div className="flex items-center gap-4 sm:gap-5" aria-live="polite">
       <div className="flex flex-col gap-1">
-        <span className="text-xs font-medium text-sage">
+        <span className="text-xs font-medium whitespace-nowrap text-sage">
           {ended ? "Run complete" : `Turn ${current} of ${maxTurns}`}
         </span>
         <div className="flex gap-1" aria-hidden="true">
@@ -25,7 +25,7 @@ export function RunStatus({ turn, maxTurns, hintsGiven, maxHints, ended }: {
         </div>
       </div>
       <div className="flex flex-col gap-1">
-        <span className="text-xs font-medium text-sage">
+        <span className="text-xs font-medium whitespace-nowrap text-sage">
           Hints {hintsGiven} of {maxHints}
         </span>
         <div className="flex gap-1" aria-hidden="true">

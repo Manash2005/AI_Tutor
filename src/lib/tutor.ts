@@ -2,8 +2,9 @@
 // → state machine decides → compose safe tutor text → new state + summary.
 
 import { REFERENCE } from "./concept";
-import { NEXT_STEPS, TEMPLATES, classify, fallbackAssess, isInjection, isPlainSolutionRequest } from "./fallback";
+import { MISCONCEPTION_TEXT, NEXT_STEPS, classify, fallbackAssess, isInjection, isPlainSolutionRequest } from "./fallback";
 import { grade, leaksAnswer } from "./grader";
+import { reasonsFor, templatesFor } from "./i18n";
 import { AllProvidersFailedError, callLLM } from "./llm/chain";
 import { AssessmentSchema, type Assessment } from "./llm/schema";
 import { CANARY, buildMessages } from "./prompts";
@@ -19,7 +20,7 @@ export class RunEndedError extends Error {}
 export type TurnResult = {
   state: RunState;
   tutor: { text: string; action: Action; hintLevel?: 1 | 2 };
-  summary?: { label: Label; reason: string; nextStep: string };
+  summary?: { label: Label; reason: string; nextStep: string; observed: string[] };
   solution?: { steps: typeof REFERENCE.steps; index: number; inspected: number };
   fallbackUsed: boolean; // AI provider unavailable → rule-based tutor answered
   guarded: boolean; // AI reply failed a safety check → template used instead
@@ -93,43 +94,45 @@ export async function takeTurn(
     return template;
   };
 
+  const T = templatesFor(state.lang);
   let tutorText: string;
   switch (d.action) {
     case "redirect":
-      tutorText = ["off_topic", "empty", "injection"].includes(a.intent) ? pick(a.reply, 1, TEMPLATES.redirect) : TEMPLATES.redirect;
+      tutorText = ["off_topic", "empty", "injection"].includes(a.intent) ? pick(a.reply, 1, T.redirect) : T.redirect;
       break;
     case "clarify":
-      tutorText = pick(a.clarifying_question, 1, TEMPLATES.clarify);
+      tutorText = pick(a.clarifying_question, 1, T.clarify);
       break;
     case "hint":
-      tutorText = llmAgrees ? pick(a.reply, d.hintLevel!, TEMPLATES.hint[d.hintLevel!]) : TEMPLATES.hint[d.hintLevel!];
+      tutorText = llmAgrees ? pick(a.reply, d.hintLevel!, T.hint[d.hintLevel!]) : T.hint[d.hintLevel!];
       break;
     case "summary":
-      tutorText = pick(a.reply, 0, TEMPLATES.affirm);
+      tutorText = pick(a.reply, 0, T.affirm);
       break;
     case "reveal": {
       const intro =
-        d.revealReason === "requested" ? TEMPLATES.solutionAck
-        : d.revealReason === "final_off_topic" ? TEMPLATES.finalOffTopic
-        : llmAgrees ? pick(a.reply, 0, TEMPLATES.finalIncorrect)
-        : TEMPLATES.finalIncorrect;
-      tutorText = `${intro}\n\n${pick(a.explanation, 0, TEMPLATES.explanation)}`;
+        d.revealReason === "requested" ? T.solutionAck
+        : d.revealReason === "final_off_topic" ? T.finalOffTopic
+        : llmAgrees ? pick(a.reply, 0, T.finalIncorrect)
+        : T.finalIncorrect;
+      tutorText = `${intro}\n\n${pick(a.explanation, 0, T.explanation)}`;
       break;
     }
   }
 
-  const next = applyDecision(state, d, text, tutorText, a.misconception);
+  const next = applyDecision(state, d, text, tutorText, d.action === "summary" ? undefined : a.misconception);
   const result: TurnResult = { state: next, tutor: { text: tutorText, action: d.action, hintLevel: d.hintLevel }, fallbackUsed, guarded };
 
   const label = labelFor(next);
   if (label) {
     const hints = next.hintsGiven;
+    const R = reasonsFor(state.lang);
     const reason =
-      label === "Demonstrated Understanding" ? "You gave a complete, correct trace before receiving any hint."
-      : label === "Developing" ? `You reached the correct trace after ${hints} hint${hints === 1 ? "" : "s"}.`
-      : next.revealReason === "requested" ? "You asked for the worked solution before completing the trace."
-      : next.revealReason === "final_off_topic" ? "The final turn did not include an attempt at the trace, so the worked solution was needed."
-      : "The trace was still incomplete or incorrect on the final turn, so the worked solution was needed.";
+      label === "Demonstrated Understanding" ? R.demonstrated
+      : label === "Developing" ? R.developing(hints)
+      : next.revealReason === "requested" ? R.requested
+      : next.revealReason === "final_off_topic" ? R.finalOffTopic
+      : R.finalIncorrect;
     // Evidence + tailored next step only make sense when the learner actually attempted the trace.
     const attempted = next.outcome === "correct" || next.revealReason === "final_incorrect";
     const evidence = attempted && usedLLM && safe(a.evidence, 0) ? ` ${capitalize(a.evidence)}` : "";
@@ -138,6 +141,11 @@ export async function takeTurn(
       label,
       reason: reason + evidence,
       nextStep: attempted && usedLLM && safe(a.next_step, 0) ? capitalize(a.next_step) : NEXT_STEPS[gap] ?? NEXT_STEPS.incomplete_trace,
+      // Misconceptions detected during the run, shown only after it ends (showing them earlier would be an uncounted hint).
+      observed:
+        label === "Demonstrated Understanding"
+          ? []
+          : next.misconceptions.map((m) => MISCONCEPTION_TEXT[m]).filter((t): t is string => Boolean(t)),
     };
   }
   if (d.action === "reveal") {

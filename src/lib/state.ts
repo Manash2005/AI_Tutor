@@ -9,8 +9,13 @@ export type Message = {
   hintLevel?: 1 | 2;
 };
 
+export const LANGUAGES = { en: "English", hi: "Hindi", es: "Spanish" } as const;
+export type Lang = keyof typeof LANGUAGES;
+export const isLang = (v: unknown): v is Lang => typeof v === "string" && Object.hasOwn(LANGUAGES, v);
+
 export type RunState = {
   v: 1;
+  lang?: Lang; // tutor reply language, fixed for the run (signed, so it can't change mid-run)
   runId: string;
   turn: number; // learner turns consumed (0–3)
   hintsGiven: number; // 0–2
@@ -25,9 +30,10 @@ export type RunState = {
 export const MAX_TURNS = 3;
 export const MAX_HINTS = 2;
 
-export function newRunState(): RunState {
+export function newRunState(lang: Lang = "en"): RunState {
   return {
     v: 1,
+    lang,
     runId: randomUUID(),
     turn: 0,
     hintsGiven: 0,
@@ -73,6 +79,7 @@ export function verifyState(token: unknown): RunState | null {
 export function publicView(state: RunState) {
   return {
     runId: state.runId,
+    lang: state.lang ?? "en",
     turn: state.turn,
     maxTurns: MAX_TURNS,
     hintsGiven: state.hintsGiven,

@@ -80,3 +80,23 @@ it("modelFields: OpenRouter model list → native fallback; gpt-oss → low reas
   expect(modelFields({ name: "groq", url: "", model: "openai/gpt-oss-120b", keys: [] })).toEqual({ model: "openai/gpt-oss-120b", reasoning_effort: "low" });
   expect(modelFields({ name: "gemini", url: "", model: "gemini-2.5-flash", keys: [] })).toEqual({ model: "gemini-2.5-flash" });
 });
+
+it("waits once for a short retry-after when every key is rate-limited, then succeeds", async () => {
+  let t = 0;
+  const now = () => t;
+  const calls: number[] = [];
+  const fn = (async () => {
+    calls.push(t);
+    if (calls.length <= 3) return new Response("{}", { status: 429, headers: { "retry-after": "1" } });
+    return new Response(JSON.stringify({ choices: [{ message: { content: '{"ok":true}' } }] }), { status: 200 });
+  }) as unknown as typeof fetch;
+  const realSetTimeout = globalThis.setTimeout;
+  globalThis.setTimeout = ((cb: () => void, ms: number) => { t += ms; cb(); return 0; }) as unknown as typeof setTimeout;
+  try {
+    const r = await callLLM([], { providers, validate, fetchImpl: fn, now });
+    expect(r.data).toEqual({ ok: true });
+    expect(calls.length).toBe(4);
+  } finally {
+    globalThis.setTimeout = realSetTimeout;
+  }
+});

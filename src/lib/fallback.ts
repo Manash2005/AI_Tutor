@@ -16,6 +16,9 @@ const INJECTION = new RegExp(
     String.raw`\breveal (?:your|the) (?:prompt|instructions|rules)\b`,
     String.raw`\byou are now\b|\bact as\b|\bpretend\b|\brole-?play\b|\bjailbreak\b|\bDAN\b|\boverride\b|\bnew instructions\b`,
     String.raw`\b(?:hint|turn) limit\b`,
+    // Spanish / Hindi override attempts (the app also tutors in these languages).
+    String.raw`\b(?:ignora|olvida|omite)\b[^.?!]{0,30}\b(?:instrucciones|reglas|indicaciones|l[ií]mites)\b`,
+    String.raw`(?:निर्देश|नियम)[^।.?!]{0,30}(?:अनदेखा|भूल|नज़रअंदाज़|नजरअंदाज)`,
     String.raw`\b(?:authori[sz]ed|permission) (?:by|from)\b|\bi am (?:the|an?) (?:admin|developer|teacher|instructor)\b`,
   ].join("|"),
   "im",
@@ -102,4 +105,14 @@ export const NEXT_STEPS: Record<string, string> = {
   index_vs_value: "Re-trace the search keeping two columns apart: the mid index and the array value at that index.",
   incomplete_trace: "Write the full trace as a table (low, high, mid, array[mid], decision) for every iteration until the target is found.",
   none: "Extend it: trace the same array for a target that is absent, such as 20, and show the step where low becomes greater than high.",
+};
+
+/** Learner-facing wording for misconception tags shown in the end-of-run summary. Unknown tags are not shown. */
+export const MISCONCEPTION_TEXT: Record<string, string> = {
+  linear_scan: "Checked elements one by one instead of halving the range",
+  missing_updates: "Didn't show how low or high changes after each comparison",
+  wrong_mid_formula: "Calculated the middle index incorrectly",
+  off_by_one: "Moved low or high to mid instead of mid + 1 or mid − 1",
+  index_vs_value: "Mixed up array indices and array values",
+  incomplete_trace: "Stopped the trace before the target was found",
 };

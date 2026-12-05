@@ -31,6 +31,17 @@ export function SummaryCard({ summary, onNewRun }: { summary: Summary; onNewRun:
         </h2>
         <p className="mt-3 max-w-[60ch] text-sm leading-relaxed text-charcoal">{summary.reason}</p>
 
+        {summary.observed.length > 0 && (
+          <div className="mt-4">
+            <h3 className="text-base font-semibold text-charcoal">What the tutor noticed</h3>
+            <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-charcoal marker:text-sage">
+              {summary.observed.map((o) => (
+                <li key={o}>{o}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         <div className="mt-5 rounded-xl bg-white/70 p-4 ring-1 ring-inset ring-[var(--border)]">
           <h3 className="text-base font-semibold text-charcoal">Your next step</h3>
           <p className="mt-1 max-w-[60ch] text-sm leading-relaxed text-charcoal">{summary.nextStep}</p>

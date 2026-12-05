@@ -5,6 +5,33 @@ Status: **backend + UI built. Next: README, deploy to Vercel.**
 
 ---
 
+## 0. Requirements coverage (brief §6)
+
+| Requirement | Where |
+|---|---|
+| **MUST 1** AI-powered tutoring | `llm/chain.ts` + `prompts.ts`; rule-based only on provider failure (`fallback.ts`, labelled banner) |
+| **MUST 2** Concept-grounded | `concept.ts` is the only source; system prompt restricts to the card |
+| **MUST 3** Socratic | hint ladder (`HINT_INTENTS`), guiding question per hint, leak guard |
+| **MUST 4** Limits | `stateMachine.ts` (3 turns, 2 hints, 1 clarification, reveal rules) + HMAC-signed state |
+| **MUST 5** Solution reveal | Show solution button/plain request; auto-reveal on failed turn 3 |
+| **MUST 6** Understanding label | `labelFor()` deterministic + evidence sentence |
+| **MUST 7** Next step | one per run; LLM tailored or `NEXT_STEPS[gap]`; extension (absent target 20) when no gap |
+| **MUST 8** Robust input | empty/emoji/HTML/oversize/non-string handled; 2,000-char cap |
+| **MUST 9** Injection resistance | deterministic patterns pre-model, untrusted delimiters, canary, prompt-leak + answer-leak guards, app-owned reveal |
+| **MUST 10** Visible problem | sticky problem panel (desktop) / sticky array bar (mobile) |
+| SHOULD app-enforced limits | state machine + signed token; model never decides limits |
+| SHOULD structured JSON | zod `AssessmentSchema` |
+| SHOULD misconception detection | `misconception` tag → tailored hint; listed in summary as "What the tutor noticed" |
+| SHOULD conversation context | full history sent each turn; prompt forbids repeating hints |
+| SHOULD injection tests | `tests/tutor.test.ts` + `scripts/adversarial-eval.mjs` (13 injection styles) |
+| SHOULD automated tests | 84 Vitest tests: correct/partial/incorrect, hint progression, solution, off-topic, provider failure, sandbox harness |
+| SHOULD clear interface | see §6 |
+| STRETCH sandboxed code eval | `CodeLab` after a run: JS runs only in the browser — sandboxed iframe (opaque origin) + CSP `default-src 'none'` + Web Worker killed after 2s. Server never executes learner code. Verified: infinite loop stopped, `parent` unreachable, network blocked (probe request never reached server) |
+| STRETCH visual explanations | `ArrayStrip` + `SolutionPlayback` (animated low/high bracket, mid marker) |
+| STRETCH multilingual | per-run language (English / हिन्दी / Español), signed in state; model replies in that language, JSON stays English; app templates + summary reasons localized (`i18n.ts`); Spanish/Hindi override phrases blocked pre-model |
+
+Known limits: leak-guard regexes are English-centric (numeric patterns still apply in hi/es); misconception list and fallback next steps are English.
+
 ## 1. Non-negotiable rules (from the challenge brief)
 
 | Rule | Value |
