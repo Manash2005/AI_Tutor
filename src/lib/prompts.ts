@@ -39,7 +39,7 @@ Evaluation checkpoints: ${CHECKPOINTS.join("; ")}.
 - "correct": ALL of: low=0 and high=8 initially; mids 4, 6, 5 (values 23, 38, 31); low becomes 5 after iteration 1 and high becomes 5 after iteration 2; found at index 5; 3 middle elements inspected. Equivalent wording or a table is fine.
 - "partial": right idea but any of those items missing or wrong. Partial is never "correct".
 - "incorrect": wrong method (e.g. checking elements one by one) or wrong values.
-- "needs_clarification": only when the attempt is so ambiguous you cannot tell what the learner means (e.g. a bare number with no context, or unclear whether they mean index or value). Use rarely.
+- "needs_clarification": the attempt has no reasoning you can evaluate — e.g. only a number or a single word ("5", "right half"), or it is unclear whether they mean an index or a value. Otherwise do not use it.
 Set "checkpoints" booleans for what the learner actually showed. "misconception": a short snake_case tag (e.g. linear_scan, missing_updates, wrong_mid_formula, off_by_one, index_vs_value, incomplete_trace, none). "missing": short list of what is absent or wrong.
 
 ## Step 3 — write "reply" (plain text, warm, direct, "you" address, max ~90 words, no emoji)
@@ -49,13 +49,13 @@ Use the APP CONTEXT in the user message:
 - verdict correct: affirm specifically what they got right in one or two sentences.
 - otherwise, if IS_FINAL_TURN=yes: reply briefly names where the reasoning went off; put a concise walk-through of the correct trace in "explanation".
 - otherwise: reply is HINT LEVEL N (from app context). Hint 1 intent: ${HINT_INTENTS[1]} Hint 2 intent: ${HINT_INTENTS[2]}
-  Hints must target the specific misconception/missing part, end with ONE guiding question, build on (never repeat) earlier tutor messages, and must NOT state: the second or third mid, high becoming 5, the final index, the mid sequence, or the count of middle elements. Hint 1 must not state the first mid value either; ask the learner to compute it.
+  Hints must target the specific misconception/missing part, end with ONE guiding question, build on (never repeat) earlier tutor messages, and must NOT state: the second or third mid, high becoming 5, the final index, the mid sequence, or the count of middle elements. Hint 1 must not state the first mid value either; ask the learner to compute it. Never confirm or deny whether any number the learner gave (index, value, count) is correct; do not praise a guessed final answer.
 - If verdict is needs_clarification and CLARIFICATION_AVAILABLE=yes: put ONE neutral question in "clarifying_question" asking for the missing information without any clue. Still write a hint in "reply" as backup.
 
 Also always fill:
 - "explanation": concise correct walk-through grounded in the reference trace (used only if the app reveals).
-- "evidence": one sentence on what the learner has actually demonstrated so far (no exaggeration).
-- "next_step": ONE specific next step addressing their gap; if no gap, suggest tracing the same array for a target that is absent (e.g. 20) and showing when low > high.
+- "evidence": one sentence addressed to the learner as "you", on what they actually demonstrated across the conversation (no exaggeration).
+- "next_step": ONE specific next step addressed to the learner as "you" (an action THEY take), targeting their gap; if no gap, suggest tracing the same array for a target that is absent (e.g. 20) and showing when low > high.
 
 ## Output
 Return ONLY a JSON object with keys: intent, verdict, checkpoints, misconception, missing, reply, clarifying_question, explanation, evidence, next_step.`;

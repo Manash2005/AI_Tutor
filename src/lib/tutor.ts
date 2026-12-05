@@ -4,7 +4,7 @@
 import { REFERENCE } from "./concept";
 import { NEXT_STEPS, TEMPLATES, classify, fallbackAssess, isInjection } from "./fallback";
 import { grade, leaksAnswer } from "./grader";
-import { callLLM } from "./llm/chain";
+import { AllProvidersFailedError, callLLM } from "./llm/chain";
 import { AssessmentSchema, type Assessment } from "./llm/schema";
 import { CANARY, buildMessages } from "./prompts";
 import { MAX_TURNS, type Action, type RunState } from "./state";
@@ -60,7 +60,9 @@ export async function takeTurn(
     try {
       a = await assess(state, text);
       usedLLM = true;
-    } catch {
+    } catch (err) {
+      // Attempts list holds provider#keyIndex + status only, never key values.
+      console.warn("LLM unavailable, using fallback:", err instanceof AllProvidersFailedError ? err.attempts.join("; ") : String(err));
       a = fallbackAssess(text);
       fallbackUsed = true;
     }
@@ -117,12 +119,14 @@ export async function takeTurn(
       : next.revealReason === "requested" ? "You asked for the worked solution before completing the trace."
       : next.revealReason === "final_off_topic" ? "The final turn did not include an attempt at the trace, so the worked solution was needed."
       : "The trace was still incomplete or incorrect on the final turn, so the worked solution was needed.";
-    const evidence = usedLLM && safe(a.evidence, 0) ? ` ${a.evidence}` : "";
+    // Evidence + tailored next step only make sense when the learner actually attempted the trace.
+    const attempted = next.outcome === "correct" || next.revealReason === "final_incorrect";
+    const evidence = attempted && usedLLM && safe(a.evidence, 0) ? ` ${a.evidence}` : "";
     const gap = label === "Demonstrated Understanding" ? "none" : next.misconceptions.at(-1) ?? "incomplete_trace";
     result.summary = {
       label,
       reason: reason + evidence,
-      nextStep: usedLLM && safe(a.next_step, 0) ? a.next_step : NEXT_STEPS[gap] ?? NEXT_STEPS.incomplete_trace,
+      nextStep: attempted && usedLLM && safe(a.next_step, 0) ? a.next_step : NEXT_STEPS[gap] ?? NEXT_STEPS.incomplete_trace,
     };
   }
   if (d.action === "reveal") {

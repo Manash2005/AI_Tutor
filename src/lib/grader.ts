@@ -80,6 +80,8 @@ const LEAKS_ANY: RegExp[] = [
   /\bmid\w*\s*(?:index\s*)?(?:=|is|becomes)\s*5\b/i,
   /\b(?:3|three)\s+(?:middle|mid)\b/i,
   /\b4\s*,\s*6\s*,\s*5\b/,
+  // Confirming the learner's guessed final answer is also a giveaway.
+  /\b(?:correct\w*|right|good|nice|well done)\b[^.!?]{0,60}\b(?:final (?:index|position|answer)|target'?s? (?:index|position)|ends? at|found at|index 5|position 5)\b/i,
 ];
 const LEAKS_HINT1: RegExp[] = [
   /\bmid\w*\s*(?:index\s*)?(?:=|is|becomes)\s*6\b/i,

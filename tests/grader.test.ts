@@ -43,3 +43,13 @@ describe("leaksAnswer", () => {
     expect(leaksAnswer("What does floor((0 + 8) / 2) give, and how does it compare with 31?", 1)).toBe(false);
   });
 });
+
+describe("leaksAnswer: confirming a guessed final answer", () => {
+  it("flags praise of the final position", () => {
+    expect(leaksAnswer("You correctly found the first middle index and the final position. Now what?", 1)).toBe(true);
+    expect(leaksAnswer("Good start identifying the target's position.", 1)).toBe(true);
+  });
+  it("allows praise of the first comparison", () => {
+    expect(leaksAnswer("You correctly compared 23 with 31. What happens to low next?", 2)).toBe(false);
+  });
+});

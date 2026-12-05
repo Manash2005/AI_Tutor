@@ -6,7 +6,7 @@ export type ChatMessage = { role: "system" | "user" | "assistant"; content: stri
 export type Provider = { name: string; url: string; model: string; keys: string[] };
 
 const ENDPOINTS: Record<string, { url: string; defaultModel: string }> = {
-  groq: { url: "https://api.groq.com/openai/v1/chat/completions", defaultModel: "llama-3.3-70b-versatile" },
+  groq: { url: "https://api.groq.com/openai/v1/chat/completions", defaultModel: "openai/gpt-oss-120b" },
   gemini: {
     url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
     defaultModel: "gemini-2.5-flash",
@@ -26,6 +26,16 @@ export function loadProviders(env: Record<string, string | undefined> = process.
     const model = env[`${name.toUpperCase()}_MODEL`] || ep.defaultModel;
     return keys.length && model ? [{ name, url: ep.url, model, keys }] : [];
   });
+}
+
+/** Provider-specific request fields. Comma-separated OpenRouter models use its native fallback routing. */
+export function modelFields(p: Provider): Record<string, unknown> {
+  const models = list(p.model);
+  const fields: Record<string, unknown> =
+    p.name === "openrouter" && models.length > 1 ? { model: models[0], models } : { model: models[0] };
+  // Reasoning tokens count against free-tier TPM; keep them small.
+  if (p.model.includes("gpt-oss")) fields.reasoning_effort = "low";
+  return fields;
 }
 
 export class AllProvidersFailedError extends Error {
@@ -85,10 +95,10 @@ export async function callLLM<T>(messages: ChatMessage[], opts: Options<T>): Pro
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${p.keys[keyIdx]}` },
           body: JSON.stringify({
-            model: p.model,
+            ...modelFields(p),
             messages,
             temperature: 0.3,
-            max_tokens: opts.maxTokens ?? 900,
+            max_tokens: opts.maxTokens ?? 700,
             response_format: { type: "json_object" },
           }),
           signal: AbortSignal.timeout(opts.timeoutMs ?? 15_000),

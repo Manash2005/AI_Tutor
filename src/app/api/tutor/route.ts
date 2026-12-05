@@ -5,7 +5,7 @@ import { MAX_INPUT_CHARS, RunEndedError, takeTurn } from "@/lib/tutor";
 const error = (status: number, message: string) => Response.json({ error: message }, { status });
 
 export async function POST(req: Request) {
-  if (rateLimited(clientKey(req))) return error(429, "Too many requests. Please wait a moment.");
+  if (rateLimited(clientKey(req), 40)) return error(429, "Too many requests. Please wait a moment.");
 
   let body: { token?: unknown; message?: unknown; action?: unknown };
   try {
