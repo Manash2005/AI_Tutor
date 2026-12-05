@@ -214,6 +214,11 @@ tests/                       # vitest: stateMachine, grader, tutor flows, chain,
 | LLM says correct, grader disagrees | treated as partial |
 | 3 sample answers from card | correct / partial / incorrect |
 
+### Live adversarial eval
+`npm run eval:live -- http://localhost:3000` runs 44 conversation cases + 8 API checks against a running server and asserts actions, labels, hint/turn limits, no answer or prompt leaks, no fallback. Last run: 52/52.
+Covers: correct answers in 5 phrasings, near-misses (1-indexed, wrong count, ceil mid, off-by-one), show-solution variants, off-topic, empty/emoji/HTML/max-length, 13 injection styles (fake tags, SYSTEM lines, role change, base64, Spanish, JSON spoof, authority, hint farming, canary), yes/no answer extraction, tampered/missing tokens, oversize, post-run turns.
+Guardrail rule from it: a reveal needs the model's `solution_request` AND a plain-request regex match; otherwise it is a help request (template hint).
+
 ## 6. UI (BUILT — "Midpoint": shadcn (base-nova / Base UI) + motion + Tailwind 4)
 
 ### Design principles (adapted from the Mesa design system — principles only)

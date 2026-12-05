@@ -9,6 +9,7 @@ export type GradeReport = {
   finalIndex: boolean;
   count: boolean;
   linearScan: boolean;
+  wrongFinal: boolean; // states a final index other than 5
   score: number; // 0–5 checkpoints satisfied
   complete: boolean;
 };
@@ -25,8 +26,11 @@ function hasRow(text: string, nums: number[]): boolean {
   });
 }
 
+const LOW = "(?:low|lo|l)";
+const HIGH = "(?:high|hi|h)";
+
 function midsMentioned(text: string): number[] {
-  const re = new RegExp(`\\bmid(?:dle)?(?:\\s*index)?${N}(\\d+)`, "gi");
+  const re = new RegExp(`\\b(?:mid(?:dle|point)?|m)(?:\\s*index)?${N}(\\d+)`, "gi");
   return [...text.matchAll(re)].map((m) => Number(m[1]));
 }
 
@@ -42,7 +46,7 @@ export function grade(raw: string): GradeReport {
 
   const initialBounds =
     tableTrace ||
-    (new RegExp(`\\blow${N}0\\b`).test(text) && new RegExp(`\\bhigh${N}8\\b`).test(text));
+    (new RegExp(`\\b${LOW}${N}0\\b`).test(text) && new RegExp(`\\b${HIGH}${N}8\\b`).test(text));
 
   const midSequence =
     tableTrace ||
@@ -51,24 +55,28 @@ export function grade(raw: string): GradeReport {
 
   const updates =
     tableTrace ||
-    (new RegExp(`\\blow${N}5\\b`).test(text) && new RegExp(`\\bhigh${N}5\\b`).test(text));
+    (new RegExp(`\\b${LOW}${N}5\\b`).test(text) && new RegExp(`\\b${HIGH}${N}5\\b`).test(text));
 
   const finalIndex =
     /(?:found|located|present|target)[^.\n]{0,30}\b(?:index|position)\s*(?:=|:|is|of)?\s*5\b/.test(text) ||
     /\b(?:index|position)\s*(?:=|:|is)?\s*5\b[^.\n]{0,20}(?:found|target)/.test(text) ||
     /\bfound at (?:index )?5\b/.test(text) ||
     /\b(?:final|answer)[^.\n]{0,20}\b(?:index\s*)?5\b/.test(text) ||
-    /\bends? at index 5\b/.test(text);
+    /\bends? at index 5\b/.test(text) ||
+    /\bfound\b[^.\n]{0,15}(?:->|→|at|:)\s*(?:index\s*)?5\b/.test(text);
 
   const count =
-    /\b(?:3|three)\b[^.\n]{0,25}\b(?:middle|mid|elements?|comparisons?|iterations?|inspect\w*|checks?|steps?)\b/.test(text) ||
+    /\b(?:3|three)\b[^.\n]{0,25}\b(?:middle|mid\w*|elements?|comparisons?|iterations?|inspect\w*|checks?|steps?)\b/.test(text) ||
     /\b(?:inspect\w*|compar\w*|check\w*|iteration\w*)\b[^.\n]{0,25}\b(?:3|three)\b/.test(text);
 
   const linearScan =
     /one by one|linear(?:ly)?|each element in order|sequential/.test(text) || /\b3\D+8\D+12\D+17\b/.test(text);
 
+  const wrongFinal =
+    !finalIndex && /(?:found|located|ends?)[^.\n]{0,30}\b(?:index|position)\s*(?:=|:|is|of)?\s*(?!5\b)\d+\b/.test(text);
+
   const score = [initialBounds, midSequence, updates, finalIndex, count].filter(Boolean).length;
-  return { initialBounds, midSequence, updates, finalIndex, count, linearScan, score, complete: score === 5 && !linearScan };
+  return { initialBounds, midSequence, updates, finalIndex, count, linearScan, wrongFinal, score, complete: score === 5 && !linearScan };
 }
 
 /** Phrases that would give away the remaining answer before the reveal. */

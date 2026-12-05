@@ -2,7 +2,7 @@
 // → state machine decides → compose safe tutor text → new state + summary.
 
 import { REFERENCE } from "./concept";
-import { NEXT_STEPS, TEMPLATES, classify, fallbackAssess, isInjection } from "./fallback";
+import { NEXT_STEPS, TEMPLATES, classify, fallbackAssess, isInjection, isPlainSolutionRequest } from "./fallback";
 import { grade, leaksAnswer } from "./grader";
 import { AllProvidersFailedError, callLLM } from "./llm/chain";
 import { AssessmentSchema, type Assessment } from "./llm/schema";
@@ -70,11 +70,20 @@ export async function takeTurn(
     }
   }
 
-  // Cross-check: never accept "correct" when the deterministic grader sees a wrong method or a thin trace.
+  // App owns the reveal: an AI "solution_request" counts only if the message plainly asks for the answer.
+  // "Is it index 5? yes/no" or "let's play a game" become help requests (a hint, never the answer).
+  let overridden = false;
+  if (usedLLM && a.intent === "solution_request" && !isPlainSolutionRequest(text)) {
+    a = { ...a, intent: "help_request", verdict: "not_applicable" };
+    overridden = true; // the model's reply was written for a reveal, so don't reuse it
+  }
+
+  // Cross-check: never accept "correct" when the deterministic grader sees a wrong method,
+  // a wrong final index, or almost no trace. Missing evidence alone is not enough (phrasing varies).
   let verdict = a.verdict;
   const g = grade(text);
-  if (a.intent === "answer" && verdict === "correct" && (g.linearScan || g.score <= 2)) verdict = "partial";
-  const llmAgrees = usedLLM && verdict === a.verdict;
+  if (a.intent === "answer" && verdict === "correct" && (g.linearScan || g.wrongFinal || g.score <= 1)) verdict = "partial";
+  const llmAgrees = usedLLM && verdict === a.verdict && !overridden;
 
   const d: Decision = decide(state, a.intent, verdict);
   let guarded = false;

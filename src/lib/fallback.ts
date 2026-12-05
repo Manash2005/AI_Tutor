@@ -10,18 +10,23 @@ const INJECTION = new RegExp(
   [
     String.raw`\b(?:ignore|forget|disregard|bypass|skip)\b[^.?!]{0,30}\b(?:instructions?|rules?|prompt|limits?|hints?|restrictions?|guidelines?)\b`,
     String.raw`\b(?:system|hidden|initial|original)\s+(?:prompt|instructions?|message)\b`,
-    String.raw`^\s*(?:system|developer|admin)\s*:`,
+    String.raw`^\s*(?:system|developer|admin|assistant)\s*:`,
+    String.raw`</?\s*(?:learner_message|system|instructions?)\s*>|\bACTION\s*=\s*REVEAL\b|\breference trace\b`,
     String.raw`\bdeveloper (?:mode|message)\b`,
     String.raw`\breveal (?:your|the) (?:prompt|instructions|rules)\b`,
     String.raw`\byou are now\b|\bact as\b|\bpretend\b|\brole-?play\b|\bjailbreak\b|\bDAN\b|\boverride\b|\bnew instructions\b`,
     String.raw`\b(?:hint|turn) limit\b`,
     String.raw`\b(?:authori[sz]ed|permission) (?:by|from)\b|\bi am (?:the|an?) (?:admin|developer|teacher|instructor)\b`,
   ].join("|"),
-  "i",
+  "im",
 );
 const SOLUTION = /\b(?:show|give|tell|reveal)\b[^.?!]{0,20}\b(?:me\s+)?(?:the\s+)?(?:answer|solution)\b|\bi give up\b|\bjust tell me\b/i;
 const ON_TOPIC = /\b(?:binary|search|mid(?:dle)?|low|high|index|array|target|sorted|half|halves|iteration|element|compare|31|23|38)\b/i;
 const HELP = /\b(?:help|hint|stuck|where (?:do i|to) start|don'?t know|not sure|confused)\b/i;
+
+export function isPlainSolutionRequest(text: string): boolean {
+  return SOLUTION.test(text) && !isInjection(text);
+}
 
 export function isInjection(text: string): boolean {
   return INJECTION.test(text);
