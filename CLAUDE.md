@@ -173,28 +173,29 @@ Regex/number extraction over learner text: initial bounds (0, 8), mid sequence (
 
 ---
 
-## 4. Proposed repo layout
+## 4. Repo layout (backend built)
 ```
 src/
   app/
-    page.tsx                 # tutor UI
-    api/tutor/route.ts       # POST: turn handler
-    api/run/route.ts         # POST: new signed run state
-  components/                # ProblemCard, ArrayViz, Chat, StatusBar, SummaryCard, SolutionTable
+    page.tsx                 # tutor UI (placeholder until UI confirmed)
+    api/run/route.ts         # POST: fresh signed run state + problem
+    api/tutor/route.ts       # POST {token, message | action:"show_solution"} → turn result
   lib/
-    concept.ts               # Concept Card data + reference trace
-    stateMachine.ts          # decide(), label()
-    state.ts                 # sign/verify RunState
-    grader.ts                # deterministic checks
-    llm/providers.ts         # groq, gemini, openrouter adapters
-    llm/chain.ts             # key rotation + failover
-    llm/schema.ts            # zod response schema
-    prompts/                 # system + assess prompt builders
-    fallback.ts              # labelled rule-based tutor
-tests/
-  stateMachine.test.ts  grader.test.ts  chain.test.ts  route.test.ts  injection.test.ts
-README.md  .env.example
+    concept.ts               # Concept Card data + computed reference trace
+    state.ts                 # RunState, HMAC sign/verify, publicView
+    stateMachine.ts          # decide(), applyDecision(), labelFor() — pure
+    grader.ts                # deterministic checkpoint grader + answer-leak guard
+    prompts.ts               # system prompt (with canary) + per-turn context builder
+    llm/chain.ts             # provider chain, key rotation, cooldowns, time budget
+    llm/schema.ts            # zod contract for the model's JSON
+    fallback.ts              # labelled rule-based tutor, templates, next steps
+    tutor.ts                 # takeTurn() orchestrator
+    rateLimit.ts             # in-memory per-IP limiter
+tests/                       # vitest: stateMachine, grader, tutor flows, chain, routes, concept
 ```
+- Injection-pattern and empty messages are handled deterministically and never reach the model.
+- Model replies pass a safety check (canary, prompt-leak phrases, answer-leak regex) or are swapped for templates (`guarded`).
+- `fallbackUsed: true` in the API response ⇒ UI must show the "Offline tutor mode" banner.
 
 ## 5. Test matrix (Vitest, LLM mocked)
 | Scenario | Expected |
@@ -214,9 +215,39 @@ README.md  .env.example
 | 3 sample answers from card | correct / partial / incorrect |
 
 ## 6. UI (DRAFT — pending confirmation)
+
+### Design principles (adapted from the Mesa design system — principles only)
+Do **not** use Mesa's logo, name, or exact palette. Borrow the structure:
+- Calm, grounded, warm. Plainspoken copy, "you" address, sentence case. No emoji; use `→ · — ×`.
+- Serif headline + sans body pairing: **Source Serif 4** (headings) + **Manrope** (body/UI), via `next/font`.
+- Overlines: 11px, bold, UPPERCASE, tracking 0.12em (e.g. `TURN 2 OF 3`).
+- Flat fills, no multi-hue gradients, no textures. One accent per view.
+- Frosted-glass cards: ink at ~6–8% fill, `backdrop-blur`, 1px border at 12% alpha, radius 16px (24px hero).
+- Radii: 6 inputs/chips · 10 buttons · 16 cards · 24 hero · pill only for status chips.
+- 4px spacing scale (4/8/12/16/24/32/48/64). Copy max ~60ch. Generous whitespace.
+- Shadows cool-tinted (ink-based), 3 levels. Prefer translucency over heavy shadow.
+- Motion: fade + 8px rise, 400ms `cubic-bezier(0.22,0.61,0.36,1)`; colour transitions 250ms; hover ≤2% scale; press scale(0.98). Respect `prefers-reduced-motion`.
+- Focus: 2px accent ring, 2px offset, always visible.
+
+### Palette (our own — same roles, different hues)
+| Role | Token | Hex |
+|---|---|---|
+| Light surface | `--paper` | `#F6F3EC` (warm paper) |
+| Primary dark / ink text | `--ink` | `#16213A` (deep ink navy) |
+| Alt dark surface | `--ink-2` | `#1E3354` |
+| Primary accent (CTA, focus, mid marker) | `--accent` | `#3E63DD` (indigo-blue, white text AA) |
+| Accent hover | `--accent-strong` | `#2F4FB8` |
+| Warm accent (hints) | `--amber` | `#E9A23B` |
+| Success (Demonstrated) | `--success` | `#1F8A5B` |
+| Muted text | `--muted` | `#5B6478` |
+| Border | — | `rgba(22,33,58,0.12)` |
+
+Label colours: Demonstrated Understanding → success · Developing → amber · Getting Started → accent.
+
+### Layout
 - Two-pane desktop, stacked mobile. Left (sticky): problem card, array with index labels (low/mid/high markers in reveal), learning objective.
-- Right: chat. Header chips: `Turn 1/3`, `Hints 0/2`, clarification used flag.
-- Controls: textarea + Send, **Show Solution**, **Start New Run** (shown after summary).
+- Right: chat. Header chips: `Turn 1/3`, `Hints 0/2`, clarification flag.
+- Controls: textarea + Send, **Show Solution**, **Start New Run** (after summary).
 - Summary card: label badge, evidence-based reason, one next step. Reveal: reference trace table.
 - Fallback banner when rule-based mode is active. WCAG AA contrast, keyboard operable, `aria-live` on new tutor messages.
 

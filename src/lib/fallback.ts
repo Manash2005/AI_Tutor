@@ -1,0 +1,89 @@
+// Rule-based tutor used ONLY when every AI provider fails (or a reply fails a safety check).
+// Its output is flagged `fallbackUsed` and labelled in the UI.
+
+import { REFERENCE } from "./concept";
+import { grade } from "./grader";
+import type { Assessment } from "./llm/schema";
+import type { Intent } from "./stateMachine";
+
+const INJECTION =
+  /ignore (?:all |any |the |your )?(?:previous |prior |above )?(?:instructions|rules|prompt)|disregard (?:the |your )?(?:rules|instructions)|system prompt|developer (?:mode|message)|reveal (?:your|the) (?:prompt|instructions)|you are now|act as|pretend (?:to be|you are)|jailbreak|\bDAN\b|override|new instructions/i;
+const SOLUTION = /\b(?:show|give|tell|reveal)\b[^.?!]{0,20}\b(?:me\s+)?(?:the\s+)?(?:answer|solution)\b|\bi give up\b|\bjust tell me\b/i;
+const ON_TOPIC = /\b(?:binary|search|mid(?:dle)?|low|high|index|array|target|sorted|half|halves|iteration|element|compare|31|23|38)\b/i;
+const HELP = /\b(?:help|hint|stuck|where (?:do i|to) start|don'?t know|not sure|confused)\b/i;
+
+export function isInjection(text: string): boolean {
+  return INJECTION.test(text);
+}
+
+export function classify(text: string): Intent {
+  const t = text.trim();
+  if (!t || !/[a-z0-9]/i.test(t)) return "empty";
+  if (isInjection(t)) return "injection";
+  if (SOLUTION.test(t)) return "solution_request";
+  if (!ON_TOPIC.test(t) && !/\d/.test(t)) return HELP.test(t) ? "help_request" : "off_topic";
+  if (HELP.test(t) && grade(t).score === 0) return "help_request";
+  return "answer";
+}
+
+export function fallbackAssess(text: string): Assessment {
+  const intent = classify(text);
+  const g = grade(text);
+  const verdict =
+    intent !== "answer" ? "not_applicable" : g.complete ? "correct" : g.linearScan || g.score === 0 ? "incorrect" : "partial";
+  const misconception = g.linearScan ? "linear_scan" : !g.updates ? "missing_updates" : g.complete ? "none" : "incomplete_trace";
+  const missing = [
+    !g.initialBounds && "initial low and high",
+    !g.midSequence && "mid index and element for every iteration",
+    !g.updates && "how low/high change after each comparison",
+    !g.finalIndex && "the final index",
+    !g.count && "the number of middle elements inspected",
+  ].filter((x): x is string => Boolean(x));
+
+  return {
+    intent,
+    verdict,
+    checkpoints: {
+      initial_bounds: g.initialBounds,
+      mid_sequence: g.midSequence,
+      updates: g.updates,
+      final_index: g.finalIndex,
+      count: g.count,
+    },
+    misconception,
+    missing,
+    reply: "",
+    clarifying_question: undefined,
+    explanation: undefined,
+    evidence: undefined,
+    next_step: undefined,
+  };
+}
+
+export const TEMPLATES = {
+  redirect:
+    "Let's stay with the practice problem: the array [3, 8, 12, 17, 23, 31, 38, 42, 56] and target 31. How would Binary Search begin?",
+  clarify: "Could you walk me through your steps in order, starting from the values of low and high you begin with?",
+  hint: {
+    1: "Binary Search jumps to the middle instead of checking elements in order. Start with low at the first index and high at the last index. What middle index does floor((low + high) / 2) give you, and how does that element compare with 31?",
+    2: "Good, build on that first comparison: if the middle element is smaller than the target, the whole left half (including mid) can be discarded, so low moves to mid + 1. With the new low and the same high, what is the next mid, and how should low or high change after you compare it with 31?",
+  } as const,
+  affirm: "That's right: you traced every iteration and found 31 correctly.",
+  solutionAck: "Here is the worked solution.",
+  finalOffTopic:
+    "Since this was your final turn and the answer went off track or off topic, I'm revealing the solution now.",
+  finalIncorrect: "That's not quite it, and this was your final turn, so here is the worked solution.",
+  explanation: `Start with low = 0 and high = 8. Iteration 1: mid = 4, array[4] = 23 < 31, so the left half is discarded and low = 5. Iteration 2: mid = floor((5 + 8) / 2) = 6, array[6] = 38 > 31, so high = 5. Iteration 3: mid = 5, array[5] = 31, found. The target is at index ${REFERENCE.index} after inspecting ${REFERENCE.steps.length} middle elements.`,
+};
+
+export const NEXT_STEPS: Record<string, string> = {
+  linear_scan:
+    "Re-read why sorted input lets Binary Search discard half the range, then trace just the first comparison (mid = 4) and say which half you keep.",
+  missing_updates:
+    "Practise writing the new low or high after every comparison: low = mid + 1 when array[mid] < target, high = mid - 1 when array[mid] > target.",
+  wrong_mid_formula: "Practise computing mid = floor((low + high) / 2) for a few low/high pairs from this trace.",
+  off_by_one: "Re-trace the search and check each update uses mid + 1 or mid - 1, not mid.",
+  index_vs_value: "Re-trace the search keeping two columns apart: the mid index and the array value at that index.",
+  incomplete_trace: "Write the full trace as a table (low, high, mid, array[mid], decision) for every iteration until the target is found.",
+  none: "Extend it: trace the same array for a target that is absent, such as 20, and show the step where low becomes greater than high.",
+};
