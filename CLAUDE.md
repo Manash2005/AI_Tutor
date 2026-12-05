@@ -1,7 +1,7 @@
 # CLAUDE.md — AI Learning Companion ("Teach, Don't Tell")
 
 Hackathon build (PromptWars, 180-min window). Socratic AI tutor for ONE concept card: Binary Search.
-Status: **architecture PROPOSED — awaiting owner confirmation. UI not yet confirmed.**
+Status: **architecture CONFIRMED, scaffolded. UI not yet confirmed.**
 
 ---
 
@@ -61,7 +61,7 @@ Status: **architecture PROPOSED — awaiting owner confirmation. UI not yet conf
 
 ---
 
-## 3. Architecture (PROPOSED)
+## 3. Architecture (CONFIRMED)
 
 ### Stack
 | Layer | Choice | Why |
@@ -220,12 +220,16 @@ README.md  .env.example
 - Summary card: label badge, evidence-based reason, one next step. Reveal: reference trace table.
 - Fallback banner when rule-based mode is active. WCAG AA contrast, keyboard operable, `aria-live` on new tutor messages.
 
-## 7. Commands (to be filled once scaffolded)
+## 7. Commands
 ```
-npm run dev      # local
-npm test         # vitest
+npm run dev        # local dev server (Next.js 16, Turbopack)
+npm test           # vitest run (tests/**/*.test.ts)
+npm run lint
+npm run typecheck
 npm run build
 ```
+- Next.js **16** + React 19 + Tailwind 4 + zod 4 + Vitest 5. APIs may differ from older training data: check `node_modules/next/dist/docs/` before using unfamiliar Next APIs.
+- Local secrets in `.env.local` (gitignored). Template: `.env.example`.
 
 ## 8. Working conventions
 - Keep state machine + label logic pure and tested; never let prompt text decide limits.
