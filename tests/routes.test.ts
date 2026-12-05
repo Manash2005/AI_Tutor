@@ -3,7 +3,7 @@ import { POST as newRun } from "@/app/api/run/route";
 import { POST as tutor } from "@/app/api/tutor/route";
 
 const post = (body: unknown) =>
-  new Request("http://test/api/tutor", { method: "POST", body: JSON.stringify(body), headers: { "x-forwarded-for": crypto.randomUUID() } });
+  new Request("http://test/api/tutor", { method: "POST", body: JSON.stringify(body), headers: { "x-real-ip": crypto.randomUUID() } });
 
 describe("API routes", () => {
   it("new run returns a signed fresh state and the problem", async () => {
