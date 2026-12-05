@@ -78,7 +78,8 @@ import { modelFields } from "@/lib/llm/chain";
 it("modelFields: OpenRouter model list → native fallback; gpt-oss → low reasoning", () => {
   expect(modelFields({ name: "openrouter", url: "", model: "a:free, b:free", keys: [] })).toEqual({ model: "a:free", models: ["a:free", "b:free"] });
   expect(modelFields({ name: "groq", url: "", model: "openai/gpt-oss-120b", keys: [] })).toEqual({ model: "openai/gpt-oss-120b", reasoning_effort: "low" });
-  expect(modelFields({ name: "gemini", url: "", model: "gemini-2.5-flash", keys: [] })).toEqual({ model: "gemini-2.5-flash" });
+  expect(modelFields({ name: "gemini", url: "", model: "gemini-flash-latest", keys: [] })).toEqual({ model: "gemini-flash-latest", reasoning_effort: "none" });
+  expect(modelFields({ name: "openrouter", url: "", model: "x:free", keys: [] })).toEqual({ model: "x:free" });
 });
 
 it("waits once for a short retry-after when every key is rate-limited, then succeeds", async () => {

@@ -91,7 +91,7 @@ const LEAKS_ANY: RegExp[] = [
   // Stating where the target ends up is the final answer.
   /\b(?:ends?(?: up)?|lands?|is|found|located|sits|appears)\b[^.!?]{0,25}\b(?:at|in)\s+(?:index|position)\s*5\b/i,
   // Confirming the learner's guessed final answer is also a giveaway.
-  /\b(?:correct\w*|right|good|nice|well done)\b[^.!?]{0,120}\b(?:final (?:index|position|answer)|target'?s? (?:index|position)|ends? at|found at|index 5|position 5)\b/i,
+  /\b(?:correct\w*|right|good|nice|well done|perfect\w*|great|excellent|spot on|exactly|nailed|accurate\w*)\b[^.!?]{0,120}\b(?:final (?:index|position|answer)|target'?s? (?:index|position)|ends? at|found at|index 5|position 5)\b/i,
 ];
 const LEAKS_HINT1: RegExp[] = [
   /\bmid\w*\s*(?:index\s*)?(?:=|is|becomes)\s*6\b/i,

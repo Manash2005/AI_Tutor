@@ -44,6 +44,6 @@ export function badgesForRun(label: string, lang: string): BadgeId[] {
   if (label === "Demonstrated Understanding") ids.push("solo_solve");
   if (label === "Developing") ids.push("comeback");
   if (label === "Getting Started") ids.push("map_reader");
-  if (lang !== "en") ids.push("polyglot");
+  if (lang === "hi" || lang === "es") ids.push("polyglot");
   return ids;
 }

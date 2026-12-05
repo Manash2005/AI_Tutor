@@ -58,3 +58,7 @@ it("leaksAnswer: 'the target ends up at index 5' (live regression)", () => {
   expect(leaksAnswer("You correctly found the first middle index (4) and that the target ends up at index 5. Now what?", 1)).toBe(true);
   expect(leaksAnswer("Your new range runs from index 5 to index 8. What is the next mid?", 2)).toBe(false);
 });
+
+it("leaksAnswer: praise words confirming the final index (Gemini regression)", () => {
+  expect(leaksAnswer("You traced the low, high, and middle indices perfectly step by step all the way to index 5. How many mids?", 1)).toBe(true);
+});

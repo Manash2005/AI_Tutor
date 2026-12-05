@@ -9,7 +9,7 @@ const ENDPOINTS: Record<string, { url: string; defaultModel: string }> = {
   groq: { url: "https://api.groq.com/openai/v1/chat/completions", defaultModel: "openai/gpt-oss-120b" },
   gemini: {
     url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-    defaultModel: "gemini-2.5-flash",
+    defaultModel: "gemini-3.5-flash",
   },
   openrouter: { url: "https://openrouter.ai/api/v1/chat/completions", defaultModel: "" },
   cerebras: { url: "https://api.cerebras.ai/v1/chat/completions", defaultModel: "" },
@@ -35,6 +35,8 @@ export function modelFields(p: Provider): Record<string, unknown> {
     p.name === "openrouter" && models.length > 1 ? { model: models[0], models } : { model: models[0] };
   // Reasoning tokens count against free-tier TPM; keep them small.
   if (p.model.includes("gpt-oss")) fields.reasoning_effort = "low";
+  // Gemini flash models think by default; thinking on the full tutor prompt is too slow for a tutoring turn.
+  if (p.name === "gemini") fields.reasoning_effort = "none";
   return fields;
 }
 

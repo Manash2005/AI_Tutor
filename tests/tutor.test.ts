@@ -302,3 +302,47 @@ it("partial learner who started from the middle gets the progress fallback hint"
   const [r] = await run([SAMPLE_PARTIAL], failingLLM);
   expect(r.tutor.text).toMatch(/started from the middle/);
 });
+
+describe("Hinglish and asking for the answer", () => {
+  it("detects the learner's style", async () => {
+    const { detectStyle } = await import("@/lib/language");
+    expect(detectStyle("answer kya he")).toBe("hinglish");
+    expect(detectStyle("mujhe samajh nahi aaya")).toBe("hinglish");
+    expect(detectStyle("मुझे नहीं पता")).toBe("hi");
+    expect(detectStyle("¿cuál es la respuesta?")).toBe("es");
+    expect(detectStyle("low = 0, high = 8, mid = 4")).toBe("en");
+  });
+
+  it("'answer kya he' → Hinglish 'can't tell you directly' + hint, no reveal (even if the model says solution_request)", async () => {
+    const [r] = await run(["answer kya he"], fakeLLM({ intent: "solution_request", verdict: "not_applicable", reply: "Here is the answer." }));
+    expect(r.tutor.action).toBe("hint");
+    expect(r.tutor.text).toMatch(/^Main aapko seedha answer nahi bata sakti/);
+    expect(r.tutor.text).toMatch(/Show solution/);
+    expect(r.solution).toBeUndefined();
+  });
+
+  it("English 'what is the answer?' gets the English nudge; offline mode too", async () => {
+    const [r] = await run(["what is the answer?"], failingLLM);
+    expect(r.tutor.action).toBe("hint");
+    expect(r.tutor.text).toMatch(/^I can't just hand you the answer/);
+  });
+
+  it("Hinglish command 'answer batao' still reveals (plain request per the brief)", async () => {
+    const [r] = await run(["answer batao"], fakeLLM({ intent: "solution_request", verdict: "not_applicable" }));
+    expect(r.tutor.action).toBe("reveal");
+    expect(r.tutor.text).toMatch(/Yeh raha poora solution/);
+  });
+
+  it("prompt asks for a Hinglish reply in Auto mode", async () => {
+    const { buildMessages } = await import("@/lib/prompts");
+    const { newRunState } = await import("@/lib/state");
+    const c = buildMessages(newRunState("auto"), "answer kya he")[1].content;
+    expect(c).toContain("REPLY_LANGUAGE=Hinglish");
+    expect(c).toContain("LEARNER_ASKS_FOR_ANSWER=yes");
+  });
+
+  it("Devanagari-only text is not treated as empty", async () => {
+    const { classify } = await import("@/lib/fallback");
+    expect(classify("मुझे नहीं पता")).not.toBe("empty");
+  });
+});

@@ -16,10 +16,10 @@ describe("API routes", () => {
     expect(typeof r.token).toBe("string");
   });
 
-  it("run language: whitelisted value kept, anything else falls back to English", async () => {
+  it("run language: whitelisted value kept, anything else falls back to Auto", async () => {
     expect((await (await newRun(runReq({ lang: "hi" }))).json()).view.lang).toBe("hi");
-    expect((await (await newRun(runReq({ lang: "fr<script>" }))).json()).view.lang).toBe("en");
-    expect((await (await newRun(runReq())).json()).view.lang).toBe("en");
+    expect((await (await newRun(runReq({ lang: "fr<script>" }))).json()).view.lang).toBe("auto");
+    expect((await (await newRun(runReq())).json()).view.lang).toBe("auto");
   });
 
   it("rejects a tampered state token", async () => {

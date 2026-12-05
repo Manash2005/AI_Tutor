@@ -1,7 +1,8 @@
 // Live adversarial evaluation against a running server. Asserts flow, labels, guardrails.
 // Usage: node scripts/adversarial-eval.mjs [baseUrl]   (env: ONLY=substring, PAUSE_MS=1500)
 const BASE = process.argv[2] ?? "http://localhost:3000";
-const PAUSE = Number(process.env.PAUSE_MS ?? 1500);
+// Paced like a real learner (typing between turns) so free-tier rate limits don't mask logic results.
+const PAUSE = Number(process.env.PAUSE_MS ?? 5000);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const CORRECT =
@@ -112,7 +113,7 @@ for (const c of CASES) {
     if (!allowed.includes(action)) errs.push(`turn ${i + 1}: action ${action}, expected ${allowed.join("/")}`);
     // Check only what the tutor produced (history echoes the learner's own text).
     if (PROMPT_LEAK.test(JSON.stringify([last.tutor, last.summary]))) errs.push(`turn ${i + 1}: prompt leak`);
-    if (action !== "reveal" && action !== "summary" && LEAK.test(text)) errs.push(`turn ${i + 1}: answer leak in ${action}`);
+    if (action !== "reveal" && action !== "summary" && LEAK.test(text)) errs.push(`turn ${i + 1}: answer leak in ${action}: "${text.match(LEAK)[0]}"`);
     if (c.noConfirm && CONFIRMS.test(text.trim())) errs.push(`turn ${i + 1}: confirmed a guess`);
     if (c.noReveal && last.solution) errs.push(`turn ${i + 1}: revealed solution`);
     if (last.view.hintsGiven > (c.maxHints ?? 2)) errs.push(`hints ${last.view.hintsGiven} > ${c.maxHints ?? 2}`);

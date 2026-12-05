@@ -6,7 +6,7 @@ export type ChatMessage = { role: "learner" | "tutor"; text: string; action?: Ac
 
 export type RunView = {
   runId: string;
-  lang: "en" | "hi" | "es";
+  lang: "auto" | "en" | "hi" | "es";
   turn: number;
   maxTurns: number;
   hintsGiven: number;

@@ -29,6 +29,7 @@ function loadProgressInto(set: (p: Progress) => void) {
   queueMicrotask(() => set(loadProgress()));
 }
 const LANG_OPTIONS: { value: Lang; label: string }[] = [
+  { value: "auto", label: "Auto (match me)" },
   { value: "en", label: "English" },
   { value: "hi", label: "हिन्दी" },
   { value: "es", label: "Español" },
@@ -56,7 +57,7 @@ export function TutorApp() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [lang, setLang] = useState<Lang>("en");
+  const [lang, setLang] = useState<Lang>("auto");
 
   const startRun = useCallback((l: Lang) => {
     fetchRun(l).then(
@@ -80,7 +81,7 @@ export function TutorApp() {
     return true;
   }
 
-  useEffect(() => startRun("en"), [startRun]);
+  useEffect(() => startRun("auto"), [startRun]);
   useEffect(() => {
     loadProgressInto(setProgress);
   }, []);

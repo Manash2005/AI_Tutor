@@ -2,13 +2,13 @@
 // → state machine decides → compose safe tutor text → new state + summary.
 
 import { REFERENCE } from "./concept";
-import { MISCONCEPTION_TEXT, NEXT_STEPS, classify, fallbackAssess, isGuess, isInjection, isPlainSolutionRequest } from "./fallback";
+import { MISCONCEPTION_TEXT, NEXT_STEPS, classify, fallbackAssess, isAskingForAnswer, isGuess, isInjection, isPlainSolutionRequest } from "./fallback";
 import { grade, leaksAnswer } from "./grader";
 import { reasonsFor, templatesFor } from "./i18n";
 import { AllProvidersFailedError, callLLM } from "./llm/chain";
 import { AssessmentSchema, type Assessment } from "./llm/schema";
 import { CANARY, buildMessages } from "./prompts";
-import { MAX_TURNS, type Action, type RunState } from "./state";
+import { MAX_TURNS, replyStyle, type Action, type RunState } from "./state";
 import { applyDecision, decide, labelFor, type Decision, type Label } from "./stateMachine";
 
 export const MAX_INPUT_CHARS = 2000;
@@ -77,6 +77,11 @@ export async function takeTurn(
   // App owns the reveal: an AI "solution_request" counts only if the message plainly asks for the answer.
   // "Is it index 5? yes/no" or "let's play a game" become help requests (a hint, never the answer).
   let overridden = false;
+  // "What's the answer?" / "answer kya hai" is a question, not a reveal command: always a help request.
+  if (usedLLM && isAskingForAnswer(text) && a.intent !== "help_request" && a.intent !== "injection") {
+    a = { ...a, intent: "help_request", verdict: "not_applicable" };
+    overridden = true; // the model's reply was written for another intent, so use a template hint
+  }
   if (usedLLM && a.intent === "solution_request" && !isPlainSolutionRequest(text)) {
     a = { ...a, intent: "help_request", verdict: "not_applicable" };
     overridden = true; // the model's reply was written for a reveal, so don't reuse it
@@ -97,7 +102,10 @@ export async function takeTurn(
     return template;
   };
 
-  const T = templatesFor(state.lang);
+  // Language for app-owned text this turn (the button has no text, so use the learner's last message).
+  const lastLearner = state.history.filter((m) => m.role === "learner").at(-1)?.text ?? "";
+  const style = replyStyle(state.lang, input.showSolution ? lastLearner : text);
+  const T = templatesFor(style);
   let tutorText: string;
   switch (d.action) {
     case "redirect":
@@ -116,8 +124,8 @@ export async function takeTurn(
         const echoesGuess = guess && guessedNumbers(text).some((n) => new RegExp(`\\b${n}\\b`).test(a.reply));
         const body = llmAgrees && !echoesGuess ? pick(a.reply, level, template) : template;
         if (echoesGuess && usedLLM) guarded = true;
-        // The "I won't confirm guesses" line is added by the app, so it is always there.
-        tutorText = guess ? `${T.guessNudge} ${body}` : body;
+        // The "won't just tell you" / "won't confirm guesses" lines are added by the app, so they always appear.
+        tutorText = isAskingForAnswer(text) ? `${T.askNudge} ${body}` : guess ? `${T.guessNudge} ${body}` : body;
       }
       break;
     case "summary":
@@ -140,7 +148,7 @@ export async function takeTurn(
   const label = labelFor(next);
   if (label) {
     const hints = next.hintsGiven;
-    const R = reasonsFor(state.lang);
+    const R = reasonsFor(style);
     const reason =
       label === "Demonstrated Understanding" ? R.demonstrated
       : label === "Developing" ? R.developing(hints)

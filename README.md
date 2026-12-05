@@ -39,7 +39,7 @@ Midpoint is a Socratic tutor for the Binary Search concept card. A generative mo
 | 3D teacher | three.js + @react-three/fiber (built from primitives, no model files) |
 | Code editor | CodeMirror 6 |
 | Validation | zod |
-| AI | Groq `openai/gpt-oss-120b` → OpenRouter free models → Gemini 2.5 Flash, all via OpenAI-compatible chat completions |
+| AI | Groq `openai/gpt-oss-120b` → OpenRouter free models → Gemini Flash (latest), all via OpenAI-compatible chat completions |
 | Tests | Vitest (88 unit tests) + a live adversarial script |
 | Hosting | Vercel (free tier) |
 
@@ -197,7 +197,7 @@ GEMINI_API_KEYS=key1
 PROVIDER_ORDER=groq,gemini,openrouter,cerebras
 GROQ_MODEL=openai/gpt-oss-120b
 OPENROUTER_MODEL=google/gemma-4-31b-it:free,nvidia/nemotron-3.5-lightning:free,google/gemma-4-26b-a4b-it:free
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.5-flash
 STATE_SECRET=                    # openssl rand -hex 32
 ```
 

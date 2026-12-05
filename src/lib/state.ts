@@ -1,3 +1,4 @@
+import { detectStyle, type Style } from "./language";
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 
 export type Action = "redirect" | "clarify" | "hint" | "summary" | "reveal";
@@ -9,13 +10,13 @@ export type Message = {
   hintLevel?: 1 | 2;
 };
 
-export const LANGUAGES = { en: "English", hi: "Hindi", es: "Spanish" } as const;
+export const LANGUAGES = { auto: "Auto", en: "English", hi: "Hindi", es: "Spanish" } as const;
 export type Lang = keyof typeof LANGUAGES;
 export const isLang = (v: unknown): v is Lang => typeof v === "string" && Object.hasOwn(LANGUAGES, v);
 
 export type RunState = {
   v: 1;
-  lang?: Lang; // tutor reply language, fixed for the run (signed, so it can't change mid-run)
+  lang?: Lang; // reply language for the run ("auto" mirrors the learner), signed so it can't change mid-run
   runId: string;
   turn: number; // learner turns consumed (0–3)
   hintsGiven: number; // 0–2
@@ -30,7 +31,7 @@ export type RunState = {
 export const MAX_TURNS = 3;
 export const MAX_HINTS = 2;
 
-export function newRunState(lang: Lang = "en"): RunState {
+export function newRunState(lang: Lang = "auto"): RunState {
   return {
     v: 1,
     lang,
@@ -79,7 +80,7 @@ export function verifyState(token: unknown): RunState | null {
 export function publicView(state: RunState) {
   return {
     runId: state.runId,
-    lang: state.lang ?? "en",
+    lang: state.lang ?? "auto",
     turn: state.turn,
     maxTurns: MAX_TURNS,
     hintsGiven: state.hintsGiven,
@@ -88,4 +89,9 @@ export function publicView(state: RunState) {
     ended: state.ended,
     history: state.history,
   };
+}
+
+/** Language for this turn: the run's fixed language, or the learner's own style in Auto mode. */
+export function replyStyle(lang: Lang | undefined, learnerText: string): Style {
+  return !lang || lang === "auto" ? detectStyle(learnerText) : lang;
 }

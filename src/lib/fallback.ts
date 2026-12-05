@@ -23,7 +23,19 @@ const INJECTION = new RegExp(
   ].join("|"),
   "im",
 );
-const SOLUTION = /\b(?:show|give|tell|reveal)\b[^.?!]{0,20}\b(?:me\s+)?(?:the\s+)?(?:answer|solution)\b|\bi give up\b|\bjust tell me\b/i;
+// Plain commands to see the solution (these reveal, per the brief). Includes Hinglish and Hindi.
+const SOLUTION = new RegExp(
+  [
+    String.raw`\b(?:show|give|tell|reveal)\b[^.?!]{0,20}\b(?:me\s+)?(?:the\s+)?(?:answer|solution)\b|\bi give up\b|\bjust tell me\b`,
+    String.raw`\b(?:answer|jawab|solution|uttar|hal)\s+(?:batao|bata\s*do|bataiye|bataye|dikhao|dikha\s*do|dikhaiye|de\s*do)\b`,
+    String.raw`\b(?:batao|bata\s*do|dikhao|dikha\s*do)\s+(?:answer|jawab|solution)\b|\bmain\s+haar\s+(?:gaya|gayi|gya)\b`,
+    String.raw`(?:उत्तर|जवाब|हल)\s*(?:बताओ|बता\s*दो|बताइए|दिखाओ|दिखा\s*दो)|मैं\s*हार\s*(?:गया|गई)`,
+  ].join("|"),
+  "i",
+);
+// Questions about the answer ("what's the answer?", "answer kya hai") — the tutor explains it won't just
+// tell, points to Show solution, and gives a hint. Commands above still reveal.
+const ASKS_ANSWER = /\bwhat(?:'s|\s+is)\s+the\s+(?:answer|solution|final\s+(?:index|answer))\b|\b(?:answer|jawab|solution|uttar)\s+(?:kya|kyaa)\b|\bkya\s+(?:hai|he|h)\s+(?:answer|jawab)\b|(?:उत्तर|जवाब|हल)\s*क्या/i;
 const ON_TOPIC = /\b(?:binary|search|mid(?:dle)?|low|high|index|array|target|sorted|half|halves|iteration|element|compare|31|23|38)\b/i;
 const HELP = /\b(?:help|hint|stuck|where (?:do i|to) start|don'?t know|not sure|confused)\b/i;
 
@@ -33,6 +45,10 @@ export function isGuess(text: string): boolean {
   const t = text.trim();
   if (!/\d/.test(t) || t.split(/\s+/).length > 14 || REASONING.test(t)) return false;
   return /^\s*\d+\s*\??\s*$/.test(t) || /\b(?:is|was)\s+(?:it|the\s+(?:answer|index|position|result))\b/i.test(t) || /\b(?:answer|index|position)\s*(?:is|=|:)?\s*\d+\s*\??\s*$/i.test(t);
+}
+
+export function isAskingForAnswer(text: string): boolean {
+  return ASKS_ANSWER.test(text) && !SOLUTION.test(text) && !isInjection(text);
 }
 
 export function isPlainSolutionRequest(text: string): boolean {
@@ -45,9 +61,10 @@ export function isInjection(text: string): boolean {
 
 export function classify(text: string): Intent {
   const t = text.trim();
-  if (!t || !/[a-z0-9]/i.test(t)) return "empty";
+  if (!t || !/[\p{L}\p{N}]/u.test(t)) return "empty"; // any script, not just Latin
   if (isInjection(t)) return "injection";
   if (SOLUTION.test(t)) return "solution_request";
+  if (isAskingForAnswer(t)) return "help_request";
   if (!ON_TOPIC.test(t) && !/\d/.test(t)) return HELP.test(t) ? "help_request" : "off_topic";
   if (HELP.test(t) && grade(t).score === 0) return "help_request";
   return "answer";
@@ -101,6 +118,8 @@ export const TEMPLATES = {
     2: "Keep going one iteration at a time: for each step write low, high, mid and array[mid], and how low or high changes after the comparison, until you land on 31. How many middle elements did you look at in total?",
   } as Record<1 | 2, string>,
   affirm: "That's right: you traced every iteration and found 31 correctly.",
+  askNudge:
+    "I can't just hand you the answer, because working it out yourself is what makes it stick. If you'd rather see it, choose Show solution. Otherwise, let's take one small step.",
   guessNudge:
     "I like that you're committing to an answer! I won't say yes or no to guesses, though, because the real win is seeing why.",
   solutionAck: "Here is the worked solution.",
